@@ -1,0 +1,162 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: contain;
+  }
+
+  body {
+    background-color: #040307;
+    color: #F8FAFC;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  /* Prevent iOS zoom on input focus */
+  input, select, textarea {
+    font-size: 16px;
+  }
+}
+
+/* Hide scrollbars cleanly on mobile */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.safe-bottom {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+/* Custom Scrollbar in Modern Purple/Pink */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: #0B0A10;
+}
+::-webkit-scrollbar-thumb {
+  background: #1E1B2C;
+  border-radius: 9999px;
+  border: 1px solid rgba(139, 92, 246, 0.2);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #8B5CF6;
+}
+
+/* Glassmorphism Cards */
+.glass-card {
+  background: linear-gradient(135deg, rgba(23, 20, 34, 0.85) 0%, rgba(16, 14, 23, 0.95) 100%);
+  border: 1px solid rgba(139, 92, 246, 0.18);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-radius: 1rem;
+}
+
+.glass-card-hover {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.glass-card-hover:hover {
+  transform: translateY(-3px);
+  border-color: rgba(236, 72, 153, 0.4);
+  box-shadow: 0 12px 30px -10px rgba(139, 92, 246, 0.25), 0 0 20px -5px rgba(236, 72, 153, 0.2);
+}
+
+.neon-border {
+  border: 1px solid rgba(139, 92, 246, 0.35);
+  box-shadow: 0 0 15px -3px rgba(139, 92, 246, 0.2);
+}
+
+.neon-border-pink {
+  border: 1px solid rgba(236, 72, 153, 0.35);
+  box-shadow: 0 0 15px -3px rgba(236, 72, 153, 0.2);
+}
+
+/* Gradient Text */
+.gradient-text {
+  background: linear-gradient(135deg, #EC4899 0%, #A78BFA 50%, #8B5CF6 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.gradient-text-pink {
+  background: linear-gradient(135deg, #F43F5E 0%, #EC4899 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.gradient-text-purple {
+  background: linear-gradient(135deg, #C084FC 0%, #8B5CF6 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Button Gradients */
+.btn-primary {
+  background: linear-gradient(135deg, #EC4899 0%, #8B5CF6 100%);
+  color: #FFFFFF;
+  font-weight: 600;
+  transition: all 0.25s ease;
+  box-shadow: 0 4px 15px -3px rgba(236, 72, 153, 0.4);
+}
+.btn-primary:hover {
+  background: linear-gradient(135deg, #F43F5E 0%, #7C3AED 100%);
+  box-shadow: 0 6px 20px -3px rgba(236, 72, 153, 0.6);
+  transform: translateY(-1px);
+}
+
+.btn-secondary {
+  background: #171422;
+  border: 1px solid rgba(139, 92, 246, 0.3);
+  color: #F8FAFC;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+.btn-secondary:hover {
+  background: #1E1B2C;
+  border-color: rgba(236, 72, 153, 0.5);
+  color: #FFFFFF;
+}
+
+/* Legacy helpers for backwards compatibility */
+.western-card {
+  background: linear-gradient(135deg, rgba(23, 20, 34, 0.85) 0%, rgba(16, 14, 23, 0.95) 100%);
+  border: 1px solid rgba(139, 92, 246, 0.2);
+  backdrop-filter: blur(16px);
+  border-radius: 1rem;
+}
+.western-border {
+  border: 1px solid rgba(139, 92, 246, 0.25);
+}
+.gold-gradient-text {
+  background: linear-gradient(135deg, #EC4899 0%, #A78BFA 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+
+/* Anti-Screenshot & Anti-Recording Print Protection */
+@media print {
+  html, body {
+    display: none !important;
+    visibility: hidden !important;
+  }
+}
+
+.no-capture {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
