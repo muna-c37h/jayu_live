@@ -22,13 +22,36 @@ const isAdminOrHostUser = (user) => {
   );
 };
 
+const notifyOtherCallParticipants = (io, senderSocketId, event, payload) => {
+  memoryStore.loungeCall.participants.forEach((p) => {
+    if (p.socketId && p.socketId !== senderSocketId) {
+      io.to(p.socketId).emit(event, payload);
+    }
+  });
+};
+
+const resetLoungeCall = () => {
+  memoryStore.loungeCall = {
+    isActive: false,
+    type: 'vc',
+    hostName: 'Jayu',
+    hostId: 'usr_jayu_model',
+    hostSocketId: '',
+    startedAt: null,
+    clientVideoAllowed: false,
+    clientAudioAllowed: true,
+    participants: [],
+  };
+};
+
 export const registerChatSocket = (io, socket) => {
   // ---------------------------------------------------------------
   // 1. PUBLIC GROUP CHAT & LIVE AC / VC CALL
   // ---------------------------------------------------------------
   socket.on('public-chat:join', async ({ user }) => {
     try {
-      if (!user) {
+      const verifiedUser = resolveVerifiedUser(user);
+      if (!verifiedUser) {
         return socket.emit('public-chat:error', {
           message: 'Please log in to enter the public community lounge.',
         });
@@ -36,63 +59,67 @@ export const registerChatSocket = (io, socket) => {
 
       const room = 'public_group_chat';
       socket.join(room);
-      socket.publicChatUser = user;
+      socket.publicChatUser = verifiedUser;
 
       const sockets = await io.in(room).fetchSockets();
       io.in(room).emit('public-chat:online-count', { count: sockets.length });
 
-      // Send recent message history
+      // Send recent chat messages only (no system event spam)
       socket.emit('public-chat:history', {
-        messages: memoryStore.publicChatMessages.slice(-50),
+        messages: memoryStore.publicChatMessages
+          .filter((m) => m.senderRole !== 'system' && m.senderName !== 'SYSTEM')
+          .slice(-50),
       });
 
       // Send current live call state
       socket.emit('public-chat:call-state', memoryStore.loungeCall);
-
-      socket.to(room).emit('public-chat:system-message', {
-        message: `${user ? user.name : 'A member'} entered the lounge.`,
-        type: 'join',
-        timestamp: new Date(),
-      });
     } catch (err) {
       console.error('[Public Chat Join Error]', err.message);
     }
   });
 
-  // Start AC (Audio Call) or VC (Video Call) in Public Lounge (ONLY JAYU CAN START)
-  socket.on('public-chat:start-call', ({ type = 'vc', user }) => {
+  // Start AC (Audio Call) or VC (Video Call) in Public Lounge (Host only)
+  socket.on('public-chat:start-call', ({ type = 'vc', user, micOn = true, cameraOn }) => {
     try {
       const room = 'public_group_chat';
-      const isModel = user && (user.role === 'model' || user.role === 'admin' || user.role === 'host');
+      const verifiedUser = resolveVerifiedUser(user);
+      const isModel = isAdminOrHostUser(verifiedUser);
 
       if (!isModel) {
         return socket.emit('public-chat:error', {
-          message: 'Only Jayu has permission to start Live AC (Audio Call) or VC (Video Call) in the Public Lounge.',
+          message: 'Only Jayu has permission to start Live AC or VC in the Lounge.',
         });
       }
 
-      const userId = user ? (user.id || user._id) : socket.id;
-      const userName = user ? user.name : 'Jayu';
-      const userRole = 'model';
-      const userAvatar = user ? user.avatar : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200';
+      const callType = type === 'ac' ? 'ac' : 'vc';
+      const userId = verifiedUser.id || verifiedUser._id || socket.id;
+      const userName = verifiedUser.name || 'Jayu';
+      const userAvatar =
+        verifiedUser.avatar ||
+        'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200';
+      const initialCameraOn = cameraOn !== undefined ? Boolean(cameraOn) : callType === 'vc';
+
+      socket.join(room);
+      socket.publicChatUser = verifiedUser;
 
       memoryStore.loungeCall = {
         isActive: true,
-        type, // 'vc' or 'ac'
+        type: callType,
         hostName: userName,
         hostId: userId,
+        hostSocketId: socket.id,
         startedAt: new Date(),
-        clientVideoAllowed: false, // by default only Jayu has video on stage unless Jayu opens VC
-        clientAudioAllowed: true,  // clients can speak unless Jayu mutes them
+        clientVideoAllowed: false,
+        clientAudioAllowed: true,
         participants: [
           {
             id: userId,
             socketId: socket.id,
             name: userName,
-            role: userRole,
+            role: 'model',
             avatar: userAvatar,
-            micOn: true,
-            cameraOn: type === 'vc',
+            micOn: Boolean(micOn),
+            cameraOn: initialCameraOn,
             canSpeak: true,
             canVideo: true,
             isMutedByHost: false,
@@ -101,20 +128,7 @@ export const registerChatSocket = (io, socket) => {
         ],
       };
 
-      // Broadcast call state to all lounge participants
       io.in(room).emit('public-chat:call-state', memoryStore.loungeCall);
-
-      // Add announcement to chat
-      const callLabel = type === 'vc' ? '🎥 Live Video Call (VC)' : '📞 Live Audio Call (AC)';
-      const msgObj = {
-        _id: `sys_${Date.now()}`,
-        senderName: 'SYSTEM',
-        senderRole: 'system',
-        message: `📢 ${userName} started a ${callLabel} in the Public Lounge! Click "Join Call" to jump in.`,
-        createdAt: new Date(),
-      };
-      memoryStore.publicChatMessages.push(msgObj);
-      io.in(room).emit('public-chat:new-message', msgObj);
     } catch (err) {
       console.error('[Public Chat Start Call Error]', err.message);
     }
@@ -123,48 +137,71 @@ export const registerChatSocket = (io, socket) => {
   // Join existing AC / VC call
   socket.on('public-chat:join-call', ({ user, cameraOn = false, micOn = false }) => {
     try {
-      if (!user) {
+      const verifiedUser = resolveVerifiedUser(user);
+      if (!verifiedUser) {
         return socket.emit('public-chat:error', {
           message: 'Authentication required. Please log in to join live calls.',
         });
       }
 
       const room = 'public_group_chat';
-      const userId = user ? (user.id || user._id) : socket.id;
-      const isModel = user && (user.role === 'model' || user.role === 'admin' || user.role === 'host');
-      const userName = user ? user.name : (isModel ? 'Jayu' : 'Guest Client');
+      socket.join(room);
+      socket.publicChatUser = verifiedUser;
+
+      const userId = verifiedUser.id || verifiedUser._id || socket.id;
+      const isModel = isAdminOrHostUser(verifiedUser);
+      const userName = verifiedUser.name || (isModel ? 'Jayu' : 'Client');
       const userRole = isModel ? 'model' : 'client';
-      const userAvatar = user ? user.avatar : 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=200';
+      const userAvatar =
+        verifiedUser.avatar ||
+        'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=200';
 
       if (!memoryStore.loungeCall.isActive) {
         if (!isModel) {
           return socket.emit('public-chat:error', {
-            message: 'There is no active call. Waiting for Jayu to start a call.',
+            message: 'There is no active call right now.',
           });
         }
         memoryStore.loungeCall.isActive = true;
         memoryStore.loungeCall.type = cameraOn ? 'vc' : 'ac';
         memoryStore.loungeCall.hostName = userName;
         memoryStore.loungeCall.hostId = userId;
+        memoryStore.loungeCall.hostSocketId = socket.id;
         memoryStore.loungeCall.startedAt = new Date();
         memoryStore.loungeCall.clientVideoAllowed = false;
         memoryStore.loungeCall.clientAudioAllowed = true;
       }
 
-      // Check client video and audio permissions
+      if (isModel) {
+        memoryStore.loungeCall.hostSocketId = socket.id;
+        memoryStore.loungeCall.hostId = userId;
+        memoryStore.loungeCall.hostName = userName;
+      }
+
       const canVideo = isModel || Boolean(memoryStore.loungeCall.clientVideoAllowed);
       const canSpeak = isModel || Boolean(memoryStore.loungeCall.clientAudioAllowed);
 
-      // Check if already in participants
       const existingIdx = memoryStore.loungeCall.participants.findIndex(
         (p) => p.id === userId || p.socketId === socket.id
       );
 
       if (existingIdx !== -1) {
         const prev = memoryStore.loungeCall.participants[existingIdx];
+        const oldSocketId = prev.socketId;
+        if (oldSocketId && oldSocketId !== socket.id) {
+          notifyOtherCallParticipants(io, socket.id, 'lounge:peer-left', {
+            socketId: oldSocketId,
+            userId,
+          });
+        }
         prev.socketId = socket.id;
-        prev.micOn = prev.canSpeak ? micOn : false;
-        prev.cameraOn = prev.canVideo ? cameraOn : false;
+        prev.name = userName;
+        prev.avatar = userAvatar;
+        prev.role = userRole;
+        prev.canSpeak = isModel ? true : prev.isMutedByHost ? false : canSpeak;
+        prev.canVideo = isModel ? true : prev.canVideo || canVideo;
+        prev.micOn = prev.canSpeak ? Boolean(micOn) : false;
+        prev.cameraOn = prev.canVideo ? Boolean(cameraOn) : false;
       } else {
         memoryStore.loungeCall.participants.push({
           id: userId,
@@ -172,8 +209,8 @@ export const registerChatSocket = (io, socket) => {
           name: userName,
           role: userRole,
           avatar: userAvatar,
-          micOn: canSpeak ? micOn : false,
-          cameraOn: canVideo ? cameraOn : false,
+          micOn: canSpeak ? Boolean(micOn) : false,
+          cameraOn: canVideo ? Boolean(cameraOn) : false,
           canSpeak,
           canVideo,
           isMutedByHost: false,
@@ -183,30 +220,28 @@ export const registerChatSocket = (io, socket) => {
 
       io.in(room).emit('public-chat:call-state', memoryStore.loungeCall);
 
-      // Notify others in call
-      socket.to(room).emit('lounge:peer-joined', {
+      // Existing call participants initiate WebRTC offers to the joining peer
+      notifyOtherCallParticipants(io, socket.id, 'lounge:peer-joined', {
         socketId: socket.id,
-        user: { id: userId, name: userName, role: userRole, avatar: userAvatar, cameraOn: canVideo && cameraOn, micOn: canSpeak && micOn },
-      });
-
-      // System notification in public chat so everyone sees who joined
-      io.in(room).emit('public-chat:system-message', {
-        message: `🎙️ ${userName} (${isModel ? 'Host' : 'Client'}) joined the live ${memoryStore.loungeCall.type === 'vc' ? 'Video' : 'Audio'} call.`,
-        type: 'call-join',
-        timestamp: new Date(),
+        user: {
+          id: userId,
+          name: userName,
+          role: userRole,
+          avatar: userAvatar,
+          cameraOn: canVideo && Boolean(cameraOn),
+          micOn: canSpeak && Boolean(micOn),
+        },
       });
     } catch (err) {
       console.error('[Public Chat Join Call Error]', err.message);
     }
   });
 
-  // Host (Jayu) individual participant moderator control: Mute/Unmute, Allow/Disable VC, Kick
-  socket.on('public-chat:host-participant-control', ({ targetUserId, targetSocketId, action, value, user }) => {
+  // Host individual participant moderator control: Mute/Unmute, Allow/Disable VC, Kick
+  socket.on('public-chat:host-participant-control', ({ targetUserId, targetSocketId, action, user }) => {
     try {
       const room = 'public_group_chat';
-      const isModel = user && (user.role === 'model' || user.role === 'admin' || user.role === 'host');
-
-      if (!isModel) {
+      if (!isAdminOrHostUser(user)) {
         return socket.emit('public-chat:error', {
           message: 'Only Jayu has host moderator privileges.',
         });
@@ -217,52 +252,57 @@ export const registerChatSocket = (io, socket) => {
       );
 
       if (!participant) return;
+      const pSocketId = participant.socketId || targetSocketId;
 
       if (action === 'mute') {
         participant.micOn = false;
         participant.isMutedByHost = true;
         participant.canSpeak = false;
-        if (targetSocketId) {
-          io.to(targetSocketId).emit('public-chat:host-action-target', {
+        if (pSocketId) {
+          io.to(pSocketId).emit('public-chat:host-action-target', {
             action: 'mute',
-            message: 'Jayu (Host) has muted your microphone.',
+            message: 'Jayu muted your microphone.',
           });
         }
       } else if (action === 'unmute') {
         participant.isMutedByHost = false;
         participant.canSpeak = true;
         participant.micOn = true;
-        if (targetSocketId) {
-          io.to(targetSocketId).emit('public-chat:host-action-target', {
+        if (pSocketId) {
+          io.to(pSocketId).emit('public-chat:host-action-target', {
             action: 'unmute',
-            message: 'Jayu (Host) has unmuted you and allowed you to speak.',
+            message: 'Jayu unmuted your microphone.',
           });
         }
       } else if (action === 'allow-video') {
         participant.canVideo = true;
-        if (targetSocketId) {
-          io.to(targetSocketId).emit('public-chat:host-action-target', {
+        if (pSocketId) {
+          io.to(pSocketId).emit('public-chat:host-action-target', {
             action: 'allow-video',
-            message: 'Jayu (Host) has granted you permission to open your camera (VC)!',
+            message: 'Jayu allowed you to turn on your camera.',
           });
         }
       } else if (action === 'disable-video') {
         participant.canVideo = false;
         participant.cameraOn = false;
-        if (targetSocketId) {
-          io.to(targetSocketId).emit('public-chat:host-action-target', {
+        if (pSocketId) {
+          io.to(pSocketId).emit('public-chat:host-action-target', {
             action: 'disable-video',
-            message: 'Jayu (Host) has closed your camera feed.',
+            message: 'Jayu turned off your camera.',
           });
         }
       } else if (action === 'kick') {
         memoryStore.loungeCall.participants = memoryStore.loungeCall.participants.filter(
-          (p) => p.id !== targetUserId && p.socketId !== targetSocketId
+          (p) => p.id !== participant.id && p.socketId !== pSocketId
         );
-        if (targetSocketId) {
-          io.to(targetSocketId).emit('public-chat:host-action-target', {
+        if (pSocketId) {
+          io.to(pSocketId).emit('public-chat:host-action-target', {
             action: 'kick',
-            message: 'Jayu (Host) has removed you from the live call stage.',
+            message: 'Jayu removed you from the call.',
+          });
+          notifyOtherCallParticipants(io, pSocketId, 'lounge:peer-left', {
+            socketId: pSocketId,
+            userId: participant.id,
           });
         }
       }
@@ -273,13 +313,11 @@ export const registerChatSocket = (io, socket) => {
     }
   });
 
-  // Host (Jayu) global mute all clients
+  // Host global mute all clients
   socket.on('public-chat:host-mute-all', ({ user }) => {
     try {
       const room = 'public_group_chat';
-      const isModel = user && (user.role === 'model' || user.role === 'admin' || user.role === 'host');
-
-      if (!isModel) return;
+      if (!isAdminOrHostUser(user)) return;
 
       memoryStore.loungeCall.participants.forEach((p) => {
         if (p.role !== 'model') {
@@ -289,41 +327,35 @@ export const registerChatSocket = (io, socket) => {
           if (p.socketId) {
             io.to(p.socketId).emit('public-chat:host-action-target', {
               action: 'mute',
-              message: 'Jayu has muted all client microphones.',
+              message: 'Jayu muted all client microphones.',
             });
           }
         }
       });
 
       io.in(room).emit('public-chat:call-state', memoryStore.loungeCall);
-      io.in(room).emit('public-chat:system-message', {
-        message: '🔇 Jayu has muted all client microphones on stage.',
-        type: 'mute-all',
-        timestamp: new Date(),
-      });
     } catch (err) {
       console.error('[Host Mute All Error]', err.message);
     }
   });
 
-  // Host (Jayu) toggle open VC / no open VC for clients
+  // Host toggle open VC / lock VC for clients
   socket.on('public-chat:host-toggle-client-video', ({ allowed, user }) => {
     try {
       const room = 'public_group_chat';
-      const isModel = user && (user.role === 'model' || user.role === 'admin' || user.role === 'host');
+      if (!isAdminOrHostUser(user)) return;
 
-      if (!isModel) return;
-
-      memoryStore.loungeCall.clientVideoAllowed = allowed;
+      const isAllowed = Boolean(allowed);
+      memoryStore.loungeCall.clientVideoAllowed = isAllowed;
       memoryStore.loungeCall.participants.forEach((p) => {
         if (p.role !== 'model') {
-          p.canVideo = allowed;
-          if (!allowed) {
+          p.canVideo = isAllowed;
+          if (!isAllowed) {
             p.cameraOn = false;
             if (p.socketId) {
               io.to(p.socketId).emit('public-chat:host-action-target', {
                 action: 'disable-video',
-                message: 'Jayu has closed client video feeds (Host Only Video mode).',
+                message: 'Jayu locked client cameras.',
               });
             }
           }
@@ -331,13 +363,6 @@ export const registerChatSocket = (io, socket) => {
       });
 
       io.in(room).emit('public-chat:call-state', memoryStore.loungeCall);
-      io.in(room).emit('public-chat:system-message', {
-        message: allowed
-          ? '🎥 Jayu has OPENED VC (camera) permissions for clients!'
-          : '🔒 Jayu has CLOSED client VC (only Jayu video is visible).',
-        type: 'vc-permission',
-        timestamp: new Date(),
-      });
     } catch (err) {
       console.error('[Host Toggle Client Video Error]', err.message);
     }
@@ -347,30 +372,30 @@ export const registerChatSocket = (io, socket) => {
   socket.on('public-chat:toggle-media', ({ micOn, cameraOn, user }) => {
     try {
       const room = 'public_group_chat';
-      const userId = user ? (user.id || user._id) : socket.id;
-      const isModel = user && (user.role === 'model' || user.role === 'admin' || user.role === 'host');
+      const verifiedUser = resolveVerifiedUser(user);
+      const userId = verifiedUser ? verifiedUser.id || verifiedUser._id : socket.id;
+      const isModel = isAdminOrHostUser(verifiedUser);
 
       const p = memoryStore.loungeCall.participants.find(
         (part) => part.id === userId || part.socketId === socket.id
       );
 
       if (p) {
-        // Enforce host restrictions on clients
         if (!isModel) {
           if (micOn === true && p.isMutedByHost) {
             return socket.emit('public-chat:error', {
-              message: 'You have been muted by Jayu. Only Jayu can unmute you.',
+              message: 'You are muted by Jayu.',
             });
           }
           if (cameraOn === true && !p.canVideo && !memoryStore.loungeCall.clientVideoAllowed) {
             return socket.emit('public-chat:error', {
-              message: 'Jayu has not opened VC for clients. Camera access is restricted by host.',
+              message: 'VC is locked by Jayu.',
             });
           }
         }
 
-        if (micOn !== undefined) p.micOn = micOn;
-        if (cameraOn !== undefined) p.cameraOn = cameraOn;
+        if (micOn !== undefined) p.micOn = Boolean(micOn);
+        if (cameraOn !== undefined) p.cameraOn = Boolean(cameraOn);
         io.in(room).emit('public-chat:call-state', memoryStore.loungeCall);
       }
     } catch (err) {
@@ -382,77 +407,51 @@ export const registerChatSocket = (io, socket) => {
   socket.on('public-chat:leave-call', ({ user }) => {
     try {
       const room = 'public_group_chat';
-      const userId = user ? (user.id || user._id) : socket.id;
-      const userName = user ? user.name : 'Participant';
+      const verifiedUser = resolveVerifiedUser(user);
+      const userId = verifiedUser ? verifiedUser.id || verifiedUser._id : socket.id;
 
       memoryStore.loungeCall.participants = memoryStore.loungeCall.participants.filter(
         (p) => p.id !== userId && p.socketId !== socket.id
       );
 
       if (memoryStore.loungeCall.participants.length === 0) {
-        memoryStore.loungeCall.isActive = false;
+        resetLoungeCall();
       }
 
       io.in(room).emit('public-chat:call-state', memoryStore.loungeCall);
-      socket.to(room).emit('lounge:peer-left', { socketId: socket.id, userId });
-
-      io.in(room).emit('public-chat:system-message', {
-        message: `🚪 ${userName} left the live call.`,
-        type: 'call-leave',
-        timestamp: new Date(),
+      notifyOtherCallParticipants(io, socket.id, 'lounge:peer-left', {
+        socketId: socket.id,
+        userId,
       });
     } catch (err) {
       console.error('[Public Chat Leave Call Error]', err.message);
     }
   });
 
-  // End entire AC / VC call (Jayu only)
+  // End entire AC / VC call (Host only)
   socket.on('public-chat:end-call', ({ user }) => {
     try {
       const room = 'public_group_chat';
-      const isModel = user && (user.role === 'model' || user.role === 'admin' || user.role === 'host');
-
-      if (!isModel) {
+      if (!isAdminOrHostUser(user)) {
         return socket.emit('public-chat:error', {
-          message: 'Only Jayu has permission to end the live call broadcast.',
+          message: 'Only Jayu has permission to end the live call.',
         });
       }
 
-      const userName = user ? user.name : 'Jayu';
-
-      memoryStore.loungeCall = {
-        isActive: false,
-        type: 'vc',
-        hostName: 'Jayu',
-        hostId: 'usr_jayu_model',
-        startedAt: null,
-        clientVideoAllowed: false,
-        clientAudioAllowed: true,
-        participants: [],
-      };
-
+      resetLoungeCall();
       io.in(room).emit('public-chat:call-state', memoryStore.loungeCall);
-
-      const msgObj = {
-        _id: `sys_${Date.now()}`,
-        senderName: 'SYSTEM',
-        senderRole: 'system',
-        message: `🔴 ${userName} ended the Live AC/VC call session.`,
-        createdAt: new Date(),
-      };
-      memoryStore.publicChatMessages.push(msgObj);
-      io.in(room).emit('public-chat:new-message', msgObj);
+      io.in(room).emit('lounge:call-ended');
     } catch (err) {
       console.error('[Public Chat End Call Error]', err.message);
     }
   });
 
   // WebRTC Signal Relay for Lounge Call (P2P Mesh Signaling)
-  socket.on('lounge:signal', ({ targetSocketId, signal, user }) => {
+  socket.on('lounge:signal', ({ targetSocketId, signal }) => {
+    if (!targetSocketId || !signal) return;
     io.to(targetSocketId).emit('lounge:signal', {
       senderSocketId: socket.id,
       signal,
-      user,
     });
   });
 
@@ -595,17 +594,31 @@ export const registerChatSocket = (io, socket) => {
   });
 
   // Disconnect handling
-  socket.on('disconnect', () => {
-    // If user was in lounge call, clean up
-    if (socket.publicChatUser && memoryStore.loungeCall.isActive) {
-      const uId = socket.publicChatUser.id || socket.publicChatUser._id;
-      memoryStore.loungeCall.participants = memoryStore.loungeCall.participants.filter(
-        (p) => p.id !== uId && p.socketId !== socket.id
-      );
-      if (memoryStore.loungeCall.participants.length === 0) {
-        memoryStore.loungeCall.isActive = false;
+  socket.on('disconnect', async () => {
+    const room = 'public_group_chat';
+    if (socket.publicChatUser) {
+      try {
+        const sockets = await io.in(room).fetchSockets();
+        io.in(room).emit('public-chat:online-count', { count: sockets.length });
+      } catch (e) {}
+    }
+
+    // Clean up participant from active lounge call and notify remaining peers
+    if (memoryStore.loungeCall.isActive) {
+      const wasInCall = memoryStore.loungeCall.participants.find((p) => p.socketId === socket.id);
+      if (wasInCall) {
+        memoryStore.loungeCall.participants = memoryStore.loungeCall.participants.filter(
+          (p) => p.socketId !== socket.id
+        );
+        if (memoryStore.loungeCall.participants.length === 0) {
+          resetLoungeCall();
+        }
+        io.in(room).emit('public-chat:call-state', memoryStore.loungeCall);
+        notifyOtherCallParticipants(io, socket.id, 'lounge:peer-left', {
+          socketId: socket.id,
+          userId: wasInCall.id,
+        });
       }
-      io.in('public_group_chat').emit('public-chat:call-state', memoryStore.loungeCall);
     }
   });
 };
