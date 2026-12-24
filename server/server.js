@@ -135,7 +135,7 @@ app.use('/api', apiLimiter);
 app.get('/api/health', (req, res) => {
   res.json({
     status: 'online',
-    platform: 'Jazz Video Consultation & Booking Platform',
+    platform: 'Jayu Video Consultation & Booking Platform',
     timestamp: new Date(),
   });
 });
@@ -196,7 +196,7 @@ app.use(errorHandler);
 const PORT = process.env.PORT || 5000;
 server.listen(PORT, () => {
   console.log(`=======================================================`);
-  console.log(`  🤠 JAZZ PLATFORM BACKEND RUNNING ON PORT ${PORT} `);
+  console.log(`  🤠 JAYU PLATFORM BACKEND RUNNING ON PORT ${PORT} `);
   console.log(`  - Environment: ${process.env.NODE_ENV || 'development'}`);
   console.log(`  - Direct UPI + Screenshot Payment Mode Active`);
   console.log(`=======================================================`);

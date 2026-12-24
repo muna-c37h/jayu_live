@@ -277,7 +277,7 @@ export const VideoCallRoom = () => {
                   <div className="w-10 h-10 rounded-full border-4 border-brand-pink border-t-transparent animate-spin" />
                   <p className="text-sm font-bold text-white">Ringing...</p>
                   <p className="text-xs text-slate-400">
-                    Waiting for {isModel ? 'client' : 'Jazz'}
+                    Waiting for {isModel ? 'client' : 'Jayu'}
                   </p>
                 </div>
               )}

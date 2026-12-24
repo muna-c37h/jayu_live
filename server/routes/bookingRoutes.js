@@ -25,7 +25,7 @@ router.post(
   submitBookingPayment
 );
 
-// Manual verification by Jazz (Model/Admin)
+// Manual verification by Jayu (Model/Admin)
 router.post(
   '/:id/verify-payment',
   protect,

@@ -31,7 +31,7 @@ export const registerVideoSocket = (io, socket) => {
           bookingId: `JY-LIVE-${roomId.slice(-4).toUpperCase()}`,
           meetingRoomId: roomId,
           customer: user && user.role !== 'model' ? user : { name: 'Client' },
-          host: { name: 'Jazz', age: 20 },
+          host: { name: 'Jayu', age: 20 },
           durationMinutes: 15,
         };
       }
@@ -49,7 +49,7 @@ export const registerVideoSocket = (io, socket) => {
       socket.emit('video:joined', {
         bookingId: booking.bookingId,
         durationMinutes: booking.durationMinutes || 15,
-        hostName: (booking.host && booking.host.name) || 'Jazz',
+        hostName: (booking.host && booking.host.name) || 'Jayu',
         customerName: (booking.customer && booking.customer.name) || 'Client',
         isHost: isModel,
         participantCount: roomSockets.length,

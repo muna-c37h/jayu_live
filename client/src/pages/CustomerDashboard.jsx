@@ -83,7 +83,7 @@ export const CustomerDashboard = () => {
             className="btn-secondary py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center space-x-1.5"
           >
             <MessageSquare className="w-3.5 h-3.5 text-brand-pink" />
-            <span>Message Jazz</span>
+            <span>Message Jayu</span>
           </Link>
         </div>
       </div>
@@ -153,7 +153,7 @@ export const CustomerDashboard = () => {
 
                 {b.bookingStatus === 'Payment Verification' && (
                   <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-300 text-center">
-                    Waiting for Jazz verification
+                    Waiting for Jayu verification
                   </div>
                 )}
 

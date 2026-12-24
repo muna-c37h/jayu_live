@@ -59,20 +59,20 @@ export const registerChatSocket = (io, socket) => {
     }
   });
 
-  // Start AC (Audio Call) or VC (Video Call) in Public Lounge (ONLY JAZZ CAN START)
+  // Start AC (Audio Call) or VC (Video Call) in Public Lounge (ONLY JAYU CAN START)
   socket.on('public-chat:start-call', ({ type = 'vc', user }) => {
     try {
       const room = 'public_group_chat';
-      const isModel = user && (user.role === 'model' || user.role === 'admin' || user.role === 'host' || user.name === 'Jazz');
+      const isModel = user && (user.role === 'model' || user.role === 'admin' || user.role === 'host');
 
       if (!isModel) {
         return socket.emit('public-chat:error', {
-          message: 'Only Jazz has permission to start Live AC (Audio Call) or VC (Video Call) in the Public Lounge.',
+          message: 'Only Jayu has permission to start Live AC (Audio Call) or VC (Video Call) in the Public Lounge.',
         });
       }
 
       const userId = user ? (user.id || user._id) : socket.id;
-      const userName = user ? user.name : 'Jazz';
+      const userName = user ? user.name : 'Jayu';
       const userRole = 'model';
       const userAvatar = user ? user.avatar : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200';
 
@@ -82,8 +82,8 @@ export const registerChatSocket = (io, socket) => {
         hostName: userName,
         hostId: userId,
         startedAt: new Date(),
-        clientVideoAllowed: false, // by default only Jazz has video on stage unless Jazz opens VC
-        clientAudioAllowed: true,  // clients can speak unless Jazz mutes them
+        clientVideoAllowed: false, // by default only Jayu has video on stage unless Jayu opens VC
+        clientAudioAllowed: true,  // clients can speak unless Jayu mutes them
         participants: [
           {
             id: userId,
@@ -131,15 +131,15 @@ export const registerChatSocket = (io, socket) => {
 
       const room = 'public_group_chat';
       const userId = user ? (user.id || user._id) : socket.id;
-      const isModel = user && (user.role === 'model' || user.role === 'admin' || user.role === 'host' || user.name === 'Jazz');
-      const userName = user ? user.name : (isModel ? 'Jazz' : 'Guest Client');
+      const isModel = user && (user.role === 'model' || user.role === 'admin' || user.role === 'host');
+      const userName = user ? user.name : (isModel ? 'Jayu' : 'Guest Client');
       const userRole = isModel ? 'model' : 'client';
       const userAvatar = user ? user.avatar : 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=200';
 
       if (!memoryStore.loungeCall.isActive) {
         if (!isModel) {
           return socket.emit('public-chat:error', {
-            message: 'There is no active call. Waiting for Jazz to start a call.',
+            message: 'There is no active call. Waiting for Jayu to start a call.',
           });
         }
         memoryStore.loungeCall.isActive = true;
@@ -200,15 +200,15 @@ export const registerChatSocket = (io, socket) => {
     }
   });
 
-  // Host (Jazz) individual participant moderator control: Mute/Unmute, Allow/Disable VC, Kick
+  // Host (Jayu) individual participant moderator control: Mute/Unmute, Allow/Disable VC, Kick
   socket.on('public-chat:host-participant-control', ({ targetUserId, targetSocketId, action, value, user }) => {
     try {
       const room = 'public_group_chat';
-      const isModel = user && (user.role === 'model' || user.role === 'admin' || user.role === 'host' || user.name === 'Jazz');
+      const isModel = user && (user.role === 'model' || user.role === 'admin' || user.role === 'host');
 
       if (!isModel) {
         return socket.emit('public-chat:error', {
-          message: 'Only Jazz has host moderator privileges.',
+          message: 'Only Jayu has host moderator privileges.',
         });
       }
 
@@ -225,7 +225,7 @@ export const registerChatSocket = (io, socket) => {
         if (targetSocketId) {
           io.to(targetSocketId).emit('public-chat:host-action-target', {
             action: 'mute',
-            message: 'Jazz (Host) has muted your microphone.',
+            message: 'Jayu (Host) has muted your microphone.',
           });
         }
       } else if (action === 'unmute') {
@@ -235,7 +235,7 @@ export const registerChatSocket = (io, socket) => {
         if (targetSocketId) {
           io.to(targetSocketId).emit('public-chat:host-action-target', {
             action: 'unmute',
-            message: 'Jazz (Host) has unmuted you and allowed you to speak.',
+            message: 'Jayu (Host) has unmuted you and allowed you to speak.',
           });
         }
       } else if (action === 'allow-video') {
@@ -243,7 +243,7 @@ export const registerChatSocket = (io, socket) => {
         if (targetSocketId) {
           io.to(targetSocketId).emit('public-chat:host-action-target', {
             action: 'allow-video',
-            message: 'Jazz (Host) has granted you permission to open your camera (VC)!',
+            message: 'Jayu (Host) has granted you permission to open your camera (VC)!',
           });
         }
       } else if (action === 'disable-video') {
@@ -252,7 +252,7 @@ export const registerChatSocket = (io, socket) => {
         if (targetSocketId) {
           io.to(targetSocketId).emit('public-chat:host-action-target', {
             action: 'disable-video',
-            message: 'Jazz (Host) has closed your camera feed.',
+            message: 'Jayu (Host) has closed your camera feed.',
           });
         }
       } else if (action === 'kick') {
@@ -262,7 +262,7 @@ export const registerChatSocket = (io, socket) => {
         if (targetSocketId) {
           io.to(targetSocketId).emit('public-chat:host-action-target', {
             action: 'kick',
-            message: 'Jazz (Host) has removed you from the live call stage.',
+            message: 'Jayu (Host) has removed you from the live call stage.',
           });
         }
       }
@@ -273,11 +273,11 @@ export const registerChatSocket = (io, socket) => {
     }
   });
 
-  // Host (Jazz) global mute all clients
+  // Host (Jayu) global mute all clients
   socket.on('public-chat:host-mute-all', ({ user }) => {
     try {
       const room = 'public_group_chat';
-      const isModel = user && (user.role === 'model' || user.role === 'admin' || user.role === 'host' || user.name === 'Jazz');
+      const isModel = user && (user.role === 'model' || user.role === 'admin' || user.role === 'host');
 
       if (!isModel) return;
 
@@ -289,7 +289,7 @@ export const registerChatSocket = (io, socket) => {
           if (p.socketId) {
             io.to(p.socketId).emit('public-chat:host-action-target', {
               action: 'mute',
-              message: 'Jazz has muted all client microphones.',
+              message: 'Jayu has muted all client microphones.',
             });
           }
         }
@@ -297,7 +297,7 @@ export const registerChatSocket = (io, socket) => {
 
       io.in(room).emit('public-chat:call-state', memoryStore.loungeCall);
       io.in(room).emit('public-chat:system-message', {
-        message: '🔇 Jazz has muted all client microphones on stage.',
+        message: '🔇 Jayu has muted all client microphones on stage.',
         type: 'mute-all',
         timestamp: new Date(),
       });
@@ -306,11 +306,11 @@ export const registerChatSocket = (io, socket) => {
     }
   });
 
-  // Host (Jazz) toggle open VC / no open VC for clients
+  // Host (Jayu) toggle open VC / no open VC for clients
   socket.on('public-chat:host-toggle-client-video', ({ allowed, user }) => {
     try {
       const room = 'public_group_chat';
-      const isModel = user && (user.role === 'model' || user.role === 'admin' || user.role === 'host' || user.name === 'Jazz');
+      const isModel = user && (user.role === 'model' || user.role === 'admin' || user.role === 'host');
 
       if (!isModel) return;
 
@@ -323,7 +323,7 @@ export const registerChatSocket = (io, socket) => {
             if (p.socketId) {
               io.to(p.socketId).emit('public-chat:host-action-target', {
                 action: 'disable-video',
-                message: 'Jazz has closed client video feeds (Host Only Video mode).',
+                message: 'Jayu has closed client video feeds (Host Only Video mode).',
               });
             }
           }
@@ -333,8 +333,8 @@ export const registerChatSocket = (io, socket) => {
       io.in(room).emit('public-chat:call-state', memoryStore.loungeCall);
       io.in(room).emit('public-chat:system-message', {
         message: allowed
-          ? '🎥 Jazz has OPENED VC (camera) permissions for clients!'
-          : '🔒 Jazz has CLOSED client VC (only Jazz video is visible).',
+          ? '🎥 Jayu has OPENED VC (camera) permissions for clients!'
+          : '🔒 Jayu has CLOSED client VC (only Jayu video is visible).',
         type: 'vc-permission',
         timestamp: new Date(),
       });
@@ -348,7 +348,7 @@ export const registerChatSocket = (io, socket) => {
     try {
       const room = 'public_group_chat';
       const userId = user ? (user.id || user._id) : socket.id;
-      const isModel = user && (user.role === 'model' || user.role === 'admin' || user.role === 'host' || user.name === 'Jazz');
+      const isModel = user && (user.role === 'model' || user.role === 'admin' || user.role === 'host');
 
       const p = memoryStore.loungeCall.participants.find(
         (part) => part.id === userId || part.socketId === socket.id
@@ -359,12 +359,12 @@ export const registerChatSocket = (io, socket) => {
         if (!isModel) {
           if (micOn === true && p.isMutedByHost) {
             return socket.emit('public-chat:error', {
-              message: 'You have been muted by Jazz. Only Jazz can unmute you.',
+              message: 'You have been muted by Jayu. Only Jayu can unmute you.',
             });
           }
           if (cameraOn === true && !p.canVideo && !memoryStore.loungeCall.clientVideoAllowed) {
             return socket.emit('public-chat:error', {
-              message: 'Jazz has not opened VC for clients. Camera access is restricted by host.',
+              message: 'Jayu has not opened VC for clients. Camera access is restricted by host.',
             });
           }
         }
@@ -406,25 +406,25 @@ export const registerChatSocket = (io, socket) => {
     }
   });
 
-  // End entire AC / VC call (Jazz only)
+  // End entire AC / VC call (Jayu only)
   socket.on('public-chat:end-call', ({ user }) => {
     try {
       const room = 'public_group_chat';
-      const isModel = user && (user.role === 'model' || user.role === 'admin' || user.role === 'host' || user.name === 'Jazz');
+      const isModel = user && (user.role === 'model' || user.role === 'admin' || user.role === 'host');
 
       if (!isModel) {
         return socket.emit('public-chat:error', {
-          message: 'Only Jazz has permission to end the live call broadcast.',
+          message: 'Only Jayu has permission to end the live call broadcast.',
         });
       }
 
-      const userName = user ? user.name : 'Jazz';
+      const userName = user ? user.name : 'Jayu';
 
       memoryStore.loungeCall = {
         isActive: false,
         type: 'vc',
-        hostName: 'Jazz',
-        hostId: 'usr_jazz_model',
+        hostName: 'Jayu',
+        hostId: 'usr_jayu_model',
         startedAt: null,
         clientVideoAllowed: false,
         clientAudioAllowed: true,
@@ -521,12 +521,12 @@ export const registerChatSocket = (io, socket) => {
   socket.on('public-chat:report-message', ({ messageId, reason, user }) => {
     console.log(`[Public Chat Report] Message ${messageId} reported by ${user ? user.name : 'user'}: ${reason}`);
     socket.emit('public-chat:report-acknowledged', {
-      message: 'Report received. Our moderation team and Jazz have been notified.',
+      message: 'Report received. Our moderation team and Jayu have been notified.',
     });
   });
 
   // ---------------------------------------------------------------
-  // 2. PRIVATE 1-ON-1 CHAT (Jazz <-> Client)
+  // 2. PRIVATE 1-ON-1 CHAT (Jayu <-> Client)
   // ---------------------------------------------------------------
   socket.on('private-chat:join', async ({ conversationId, user }) => {
     try {
@@ -538,8 +538,8 @@ export const registerChatSocket = (io, socket) => {
         memoryStore.privateConversations[conversationId] = [
           {
             _id: `pvt_init_${Date.now()}`,
-            senderId: 'usr_jazz_model',
-            senderName: 'Jazz',
+            senderId: 'usr_jayu_model',
+            senderName: 'Jayu',
             senderRole: 'model',
             senderAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=400',
             message: 'Hello! Thank you for connecting. How can I assist you today?',

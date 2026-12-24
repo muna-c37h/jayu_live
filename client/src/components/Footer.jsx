@@ -11,7 +11,7 @@ export const Footer = () => {
         <span>•</span>
         <Link to="/refund-policy" className="hover:text-slate-300">Refund</Link>
       </div>
-      <p>© {new Date().getFullYear()} Jazz • 18+ Only</p>
+      <p>© {new Date().getFullYear()} Jayu • 18+ Only</p>
     </footer>
   );
 };

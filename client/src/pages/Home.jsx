@@ -36,7 +36,7 @@ const COLOR_MAP = {
 
 export const Home = () => {
   const [profile, setProfile] = useState({
-    name: 'Jazz',
+    name: 'Jayu',
     age: 20,
     tagline: '1-on-1 Video, Audio & Chat',
     heroImage:

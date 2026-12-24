@@ -14,23 +14,13 @@ const HOST_EMAIL = (process.env.HOST_EMAIL || 'jayu@gmail.com').trim().toLowerCa
 const HOST_PASSWORD = process.env.HOST_PASSWORD || 'jayu@6666';
 const hostHashedPassword = bcrypt.hashSync(HOST_PASSWORD, 10);
 
-const REMOVED_DEMO_EMAILS = new Set([
-  'jazz@platform.com',
-  'jazz@admin.com',
-  'admin@platform.com',
-  'client@platform.com',
-  'client@vip.com',
-  'admin@wildrose.com',
-  'client@wildrose.com',
-]);
-
 const createDefaultStore = () => ({
   // ONLY 2 ROLES: 'model' (Host) and 'client' (self-registered users)
   users: [
     {
-      _id: 'usr_jazz_model',
-      id: 'usr_jazz_model',
-      name: 'Jazz',
+      _id: 'usr_jayu_model',
+      id: 'usr_jayu_model',
+      name: 'Jayu',
       email: HOST_EMAIL,
       password: hostHashedPassword,
       role: 'model',
@@ -44,19 +34,19 @@ const createDefaultStore = () => ({
     },
   ],
 
-  // Jazz Profile (Age 20)
+  // Jayu Profile (Age 20)
   hostProfile: {
-    name: 'Jazz',
-    stageName: 'Jazz',
+    name: 'Jayu',
+    stageName: 'Jayu',
     age: 20,
     tagline: '1-on-1 Video, Audio & Chat',
-    bio: 'Hello! I am Jazz, 20 years old. Welcome to my official booking platform. Here you can schedule private 1-on-1 video consultations, audio calls, and private chat sessions. Direct UPI payment, one-time pay with no extra charges, and instant private room access once verified.',
+    bio: 'Hello! I am Jayu, 20 years old. Welcome to my official booking platform. Here you can schedule private 1-on-1 video consultations, audio calls, and private chat sessions. Direct UPI payment, one-time pay with no extra charges, and instant private room access once verified.',
     heroImage: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcScwwG0Mk70xfLdW_l8pn5RFv28H9NTpzYpifnESTTPYg&s=10',
     avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=600',
     location: 'Mumbai, India',
     isAvailableForCalls: true,
     isLiveNow: true,
-    upiId: 'jazz@upi',
+    upiId: 'jayu@upi',
     upiQrImage: '',
     rules: [
       'ONE TIME PAY ONLY',
@@ -64,14 +54,14 @@ const createDefaultStore = () => ({
       'UPI PAYMENT ACCEPTED',
       'AGE: 20 YEARS',
       'INSTANT WEBRTC PRIVATE SESSIONS UPON APPROVAL',
-      'MANUAL PAYMENT VERIFICATION BY JAZZ',
+      'MANUAL PAYMENT VERIFICATION BY JAYU',
       'TIME PASS WALE DIRECT BLOCK',
     ],
     galleryImages: [
       {
         _id: 'img_1',
         url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=800',
-        caption: 'Jazz - Glamour Portrait (Age 20)',
+        caption: 'Jayu - Glamour Portrait (Age 20)',
         category: 'portrait',
         likes: 142,
         createdAt: new Date(),
@@ -101,7 +91,7 @@ const createDefaultStore = () => ({
       id: 'voice_call',
       title: 'Voice Call',
       type: 'voice_call',
-      description: 'High-clarity private 1-on-1 voice call session with Jazz.',
+      description: 'High-clarity private 1-on-1 voice call session with Jayu.',
       icon: 'PhoneCall',
       durations: [
         { minutes: 5, price: 200, label: '5 Minutes' },
@@ -127,7 +117,7 @@ const createDefaultStore = () => ({
       id: 'all_shows',
       title: 'All Show Available',
       type: 'shows',
-      description: 'Live private 1-on-1 adult video shows with Jazz. Time pass wale direct block.',
+      description: 'Live private 1-on-1 adult video shows with Jayu. Time pass wale direct block.',
       icon: 'Flame',
       durations: [
         { id: 'fingering_show', label: 'Fingering Show', minutes: 5, price: 400 },
@@ -159,8 +149,8 @@ const createDefaultStore = () => ({
         avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=400',
       },
       host: {
-        _id: 'usr_jazz_model',
-        name: 'Jazz',
+        _id: 'usr_jayu_model',
+        name: 'Jayu',
         email: HOST_EMAIL,
         age: 20,
       },
@@ -172,7 +162,7 @@ const createDefaultStore = () => ({
       paymentStatus: 'Payment Received',
       utrNumber: 'UPI784920194820',
       screenshotUrl: 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&q=80&w=600',
-      meetingRoomId: 'jazz-room-alpha',
+      meetingRoomId: 'jayu-room-alpha',
       scheduledDate: new Date(),
       createdAt: new Date(Date.now() - 3600000),
     },
@@ -187,8 +177,8 @@ const createDefaultStore = () => ({
         avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=400',
       },
       host: {
-        _id: 'usr_jazz_model',
-        name: 'Jazz',
+        _id: 'usr_jayu_model',
+        name: 'Jayu',
         email: HOST_EMAIL,
         age: 20,
       },
@@ -200,7 +190,7 @@ const createDefaultStore = () => ({
       paymentStatus: 'Verification Pending',
       utrNumber: 'UPI918237461928',
       screenshotUrl: 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&q=80&w=600',
-      meetingRoomId: 'jazz-chat-beta',
+      meetingRoomId: 'jayu-chat-beta',
       scheduledDate: new Date(),
       createdAt: new Date(Date.now() - 1800000),
     },
@@ -220,7 +210,7 @@ const createDefaultStore = () => ({
       serviceName: '15 Mins Video Consultation',
       gateway: 'upi_manual',
       status: 'captured',
-      upiIdUsed: 'jazz@upi',
+      upiIdUsed: 'jayu@upi',
       utrNumber: 'UPI784920194820',
       screenshotUrl: 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&q=80&w=600',
       createdAt: new Date(Date.now() - 3600000),
@@ -237,7 +227,7 @@ const createDefaultStore = () => ({
       serviceName: '10 Mins Private Chat Consultation',
       gateway: 'upi_manual',
       status: 'pending_verification',
-      upiIdUsed: 'jazz@upi',
+      upiIdUsed: 'jayu@upi',
       utrNumber: 'UPI918237461928',
       screenshotUrl: 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&q=80&w=600',
       createdAt: new Date(Date.now() - 1800000),
@@ -248,7 +238,7 @@ const createDefaultStore = () => ({
   publicChatMessages: [
     {
       _id: 'msg_welcome',
-      senderName: 'Jazz',
+      senderName: 'Jayu',
       senderRole: 'model',
       senderAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=600',
       message: 'Welcome everyone to our public community lounge! Feel free to say hi or book a private consultation anytime.',
@@ -263,8 +253,8 @@ const createDefaultStore = () => ({
   loungeCall: {
     isActive: false,
     type: 'vc', // 'vc' or 'ac'
-    hostName: 'Jazz',
-    hostId: 'usr_jazz_model',
+    hostName: 'Jayu',
+    hostId: 'usr_jayu_model',
     startedAt: null,
     clientVideoAllowed: false,
     clientAudioAllowed: true,
@@ -281,11 +271,14 @@ const createDefaultStore = () => ({
   membershipPlans: [],
 });
 
+const DEMO_CLIENT_IDS = new Set(['usr_client_1', 'usr_client_vip', 'usr_client_legacy']);
+
 const mergeUsers = (defaultUsers, savedUsers) => {
   if (!Array.isArray(savedUsers) || savedUsers.length === 0) return defaultUsers;
-  const cleanedSaved = savedUsers.filter(
-    (u) => !REMOVED_DEMO_EMAILS.has((u.email || '').toLowerCase())
-  );
+  const cleanedSaved = savedUsers.filter((u) => {
+    const email = (u.email || '').toLowerCase();
+    return (u.role === 'client' && !DEMO_CLIENT_IDS.has(u.id || u._id)) || email === HOST_EMAIL;
+  });
   const existingEmails = new Set(
     cleanedSaved.map((u) => (u.email || '').toLowerCase()).filter(Boolean)
   );

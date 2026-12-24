@@ -97,7 +97,7 @@ function App() {
                 }
               />
 
-              {/* Private 1-on-1 Messages (Jazz <-> Client) */}
+              {/* Private 1-on-1 Messages (Jayu <-> Client) */}
               <Route
                 path="/private-chat"
                 element={
@@ -127,7 +127,7 @@ function App() {
                 }
               />
 
-              {/* Jazz Admin Dashboard */}
+              {/* Jayu Admin Dashboard */}
               <Route
                 path="/host/*"
                 element={

@@ -16,7 +16,7 @@ export const UpiPaymentModal = () => {
   const [submitting, setSubmitting] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
-  const [upiId, setUpiId] = useState('jazz@upi');
+  const [upiId, setUpiId] = useState('jayu@upi');
   const [customQrImage, setCustomQrImage] = useState('');
 
   useEffect(() => {
@@ -36,7 +36,7 @@ export const UpiPaymentModal = () => {
 
   if (!isUpiModalOpen) return null;
 
-  const payeeName = 'Jazz';
+  const payeeName = 'Jayu';
 
   const handleCopyUpi = () => {
     navigator.clipboard.writeText(upiId);
@@ -87,7 +87,7 @@ export const UpiPaymentModal = () => {
           });
 
       if (res.data.success) {
-        setSuccessMessage('Submitted! Waiting for Jazz verification.');
+        setSuccessMessage('Submitted! Waiting for Jayu verification.');
         confetti({
           particleCount: 45,
           spread: 55,
@@ -107,7 +107,7 @@ export const UpiPaymentModal = () => {
     }
   };
 
-  const upiIntentUrl = `upi://pay?pa=${upiId}&pn=${encodeURIComponent(payeeName)}&am=${amount}&cu=INR&tn=${encodeURIComponent(bookingId || 'Jazz Booking')}`;
+  const upiIntentUrl = `upi://pay?pa=${upiId}&pn=${encodeURIComponent(payeeName)}&am=${amount}&cu=INR&tn=${encodeURIComponent(bookingId || 'Jayu Booking')}`;
   const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiIntentUrl)}&bgcolor=100E17&color=EC4899`;
 
   return (
@@ -146,7 +146,7 @@ export const UpiPaymentModal = () => {
               alt="UPI QR"
               className="w-32 h-32 rounded-xl object-contain bg-dark-950 p-1.5 border border-brand-pink/30"
               onError={(e) => {
-                e.target.src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=jazz@upi';
+                e.target.src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=jayu@upi';
               }}
             />
 

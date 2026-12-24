@@ -43,7 +43,7 @@ export const Navbar = () => {
             </div>
           </div>
           <div className="flex items-center space-x-1.5">
-            <span className="text-base font-extrabold tracking-tight text-white">JAZZ</span>
+            <span className="text-base font-extrabold tracking-tight text-white">JAYU</span>
             <span className="text-[10px] px-1.5 py-0.5 rounded-full font-bold bg-brand-pink/20 text-brand-pink border border-brand-pink/30">
               20
             </span>
@@ -86,7 +86,7 @@ export const Navbar = () => {
                   alt={user.name}
                   className="w-5 h-5 rounded-full object-cover"
                 />
-                <span className="max-w-[70px] truncate">{isModel ? 'Jazz' : 'Bookings'}</span>
+                <span className="max-w-[70px] truncate">{isModel ? 'Jayu' : 'Bookings'}</span>
               </Link>
             </>
           ) : (

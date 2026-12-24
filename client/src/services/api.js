@@ -11,7 +11,7 @@ const api = axios.create({
 // Request interceptor to attach JWT
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('jazz_token') || localStorage.getItem('jayu_token') || localStorage.getItem('sr_token');
+    const token = localStorage.getItem('jayu_token') || localStorage.getItem('sr_token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -26,7 +26,6 @@ api.interceptors.response.use(
   (error) => {
     if (error.response && error.response.status === 401) {
       if (!window.location.pathname.includes('/login')) {
-        localStorage.removeItem('jazz_token');
         localStorage.removeItem('jayu_token');
         localStorage.removeItem('sr_token');
       }

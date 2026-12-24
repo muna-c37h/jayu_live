@@ -11,7 +11,7 @@ export const Gallery = () => {
   const [lightboxImg, setLightboxImg] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Upload modal state (for Jazz)
+  // Upload modal state (for Jayu)
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [uploadFile, setUploadFile] = useState(null);
   const [uploadPreview, setUploadPreview] = useState('');
@@ -183,7 +183,7 @@ export const Gallery = () => {
             >
               <img
                 src={resolveMediaUrl(img.url)}
-                alt={img.caption || 'Jazz'}
+                alt={img.caption || 'Jayu'}
                 className="w-full h-full object-cover"
                 loading="lazy"
               />
@@ -201,7 +201,7 @@ export const Gallery = () => {
 
               <div className="absolute bottom-2 left-2.5 right-2.5 flex items-center justify-between text-xs z-10">
                 <span className="font-semibold text-white truncate mr-1 text-[11px]">
-                  {img.caption || 'Jazz'}
+                  {img.caption || 'Jayu'}
                 </span>
                 <button
                   onClick={(e) => handleLike(img._id || img.id, e)}
@@ -240,7 +240,7 @@ export const Gallery = () => {
             />
 
             <div className="flex items-center justify-between px-1">
-              <span className="text-xs font-bold text-white truncate">{lightboxImg.caption || 'Jazz'}</span>
+              <span className="text-xs font-bold text-white truncate">{lightboxImg.caption || 'Jayu'}</span>
               <button
                 onClick={(e) => handleLike(lightboxImg._id || lightboxImg.id, e)}
                 className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-brand-pink/20 border border-brand-pink/40 text-brand-pink text-xs font-bold"

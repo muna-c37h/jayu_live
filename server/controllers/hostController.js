@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import { memoryStore, saveMemoryStore } from '../config/memoryStore.js';
 
-// @desc    Get Jazz Model / Admin Dashboard summary & metrics
+// @desc    Get Jayu Model / Admin Dashboard summary & metrics
 export const getHostDashboard = async (req, res, next) => {
   try {
     const allBookings = memoryStore.bookings || [];
@@ -170,7 +170,7 @@ export const getGallery = async (req, res, next) => {
   }
 };
 
-// @desc    Jazz Adds / Uploads Gallery Photo
+// @desc    Jayu Adds / Uploads Gallery Photo
 export const addGalleryImage = async (req, res, next) => {
   try {
     const { caption = '', category = 'portrait', url = '' } = req.body;
@@ -187,7 +187,7 @@ export const addGalleryImage = async (req, res, next) => {
     const newImage = {
       _id: `img_${Date.now()}`,
       url: finalUrl,
-      caption: caption.trim() || 'Jazz (Age 20)',
+      caption: caption.trim() || 'Jayu (Age 20)',
       category: category.toLowerCase(),
       likes: 0,
       createdAt: new Date(),
@@ -210,7 +210,7 @@ export const addGalleryImage = async (req, res, next) => {
   }
 };
 
-// @desc    Jazz Updates Gallery Photo Caption / Category
+// @desc    Jayu Updates Gallery Photo Caption / Category
 export const updateGalleryImage = async (req, res, next) => {
   try {
     const { imageId } = req.params;
@@ -230,7 +230,7 @@ export const updateGalleryImage = async (req, res, next) => {
   }
 };
 
-// @desc    Jazz Deletes Gallery Photo
+// @desc    Jayu Deletes Gallery Photo
 export const deleteGalleryImage = async (req, res, next) => {
   try {
     const { imageId } = req.params;

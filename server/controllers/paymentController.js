@@ -2,18 +2,18 @@ import mongoose from 'mongoose';
 import Payment from '../models/Payment.js';
 import { memoryStore, saveMemoryStore } from '../config/memoryStore.js';
 
-// Default UPI Settings for Jazz
+// Default UPI Settings for Jayu
 export const UPI_CONFIG = {
-  upiId: process.env.UPI_ID || 'jazz@upi',
-  payeeName: process.env.UPI_PAYEE_NAME || 'Jazz',
+  upiId: process.env.UPI_ID || 'jayu@upi',
+  payeeName: process.env.UPI_PAYEE_NAME || 'Jayu',
   bankName: 'UPI (Google Pay / PhonePe / Paytm / BHIM)',
-  qrNote: 'Jazz Video Consultation Booking',
+  qrNote: 'Jayu Video Consultation Booking',
   rules: [
     'ONE TIME PAY ONLY',
     'NO EXTRA CHARGES',
     'DIRECT UPI PAYMENT ACCEPTED',
     'AGE: 20 YEARS',
-    'MANUAL PAYMENT VERIFICATION BY JAZZ',
+    'MANUAL PAYMENT VERIFICATION BY JAYU',
     'INSTANT CONFIRMATION & SESSION ACCESS ONCE VERIFIED',
     'TIME PASS WALE DIRECT BLOCK',
   ],
@@ -33,9 +33,9 @@ export const getUpiInfo = (req, res) => {
     success: true,
     data: {
       ...UPI_CONFIG,
-      upiId: memoryStore.hostProfile.upiId || 'jazz@upi',
+      upiId: memoryStore.hostProfile.upiId || 'jayu@upi',
       upiQrImage: memoryStore.hostProfile.upiQrImage || '',
-      payeeName: memoryStore.hostProfile.name || 'Jazz',
+      payeeName: memoryStore.hostProfile.name || 'Jayu',
       packages: CREDIT_PACKAGES,
     },
   });
@@ -93,7 +93,7 @@ export const submitUpiPayment = async (req, res, next) => {
       serviceName: 'Appointment Consultation',
       gateway: 'upi_manual',
       status,
-      upiIdUsed: memoryStore.hostProfile.upiId || 'jazz@upi',
+      upiIdUsed: memoryStore.hostProfile.upiId || 'jayu@upi',
       utrNumber: utrNumber.trim(),
       screenshotUrl,
       createdAt: new Date(),
@@ -118,7 +118,7 @@ export const submitUpiPayment = async (req, res, next) => {
       success: true,
       message: shouldApprove
         ? 'Payment verified successfully!'
-        : 'UPI receipt submitted! Jazz will verify your payment manually.',
+        : 'UPI receipt submitted! Jayu will verify your payment manually.',
       data: newPayment,
     });
   } catch (error) {
@@ -126,7 +126,7 @@ export const submitUpiPayment = async (req, res, next) => {
   }
 };
 
-// @desc    Get Pending UPI Payments for Jazz
+// @desc    Get Pending UPI Payments for Jayu
 export const getPendingUpiPayments = async (req, res, next) => {
   try {
     const pending = memoryStore.payments.filter((p) => p.status === 'pending_verification');
@@ -136,7 +136,7 @@ export const getPendingUpiPayments = async (req, res, next) => {
   }
 };
 
-// @desc    Jazz Approves UPI Payment
+// @desc    Jayu Approves UPI Payment
 export const approveUpiPayment = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -169,7 +169,7 @@ export const approveUpiPayment = async (req, res, next) => {
   }
 };
 
-// @desc    Jazz Rejects UPI Payment
+// @desc    Jayu Rejects UPI Payment
 export const rejectUpiPayment = async (req, res, next) => {
   try {
     const { id } = req.params;

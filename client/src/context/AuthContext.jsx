@@ -5,7 +5,7 @@ const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
-  const [token, setToken] = useState(localStorage.getItem('jazz_token') || localStorage.getItem('jayu_token') || localStorage.getItem('sr_token') || null);
+  const [token, setToken] = useState(localStorage.getItem('jayu_token') || localStorage.getItem('sr_token') || null);
   const [loading, setLoading] = useState(true);
   const [isUpiModalOpen, setIsUpiModalOpen] = useState(false);
   const [upiModalDefaults, setUpiModalDefaults] = useState({ amount: 200, bookingId: '' });
@@ -24,7 +24,6 @@ export const AuthProvider = ({ children }) => {
       }
     } catch (err) {
       console.warn('Auth token expired or invalid:', err.message);
-      localStorage.removeItem('jazz_token');
       localStorage.removeItem('jayu_token');
       localStorage.removeItem('sr_token');
       setToken(null);
@@ -42,7 +41,7 @@ export const AuthProvider = ({ children }) => {
   const login = async (email, password) => {
     const res = await api.post('/auth/login', { email, password });
     if (res.data.success) {
-      localStorage.setItem('jazz_token', res.data.token);
+      localStorage.setItem('jayu_token', res.data.token);
       setToken(res.data.token);
       setUser(res.data.user);
       return res.data.user;
@@ -53,7 +52,7 @@ export const AuthProvider = ({ children }) => {
   const register = async (userData) => {
     const res = await api.post('/auth/register', userData);
     if (res.data.success) {
-      localStorage.setItem('jazz_token', res.data.token);
+      localStorage.setItem('jayu_token', res.data.token);
       setToken(res.data.token);
       setUser(res.data.user);
       return res.data.user;

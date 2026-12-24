@@ -44,7 +44,7 @@ export const LoungeChatPanel = ({ embedded = false }) => {
   const [callState, setCallState] = useState({
     isActive: false,
     type: 'vc',
-    hostName: 'Jazz',
+    hostName: 'Jayu',
     hostId: '',
     clientVideoAllowed: false,
     clientAudioAllowed: true,
@@ -229,7 +229,7 @@ export const LoungeChatPanel = ({ embedded = false }) => {
       (p) => p.id === myId || p.socketId === socketRef.current?.id
     );
     if (!isAdmin && myParticipant?.isMutedByHost) {
-      setErrorMessage('Muted by Jazz.');
+      setErrorMessage('Muted by Jayu.');
       setTimeout(() => setErrorMessage(''), 3000);
       return;
     }
@@ -249,7 +249,7 @@ export const LoungeChatPanel = ({ embedded = false }) => {
     );
     const canOpenVc = isAdmin || myParticipant?.canVideo || callState.clientVideoAllowed;
     if (!canOpenVc) {
-      setErrorMessage('VC locked by Jazz.');
+      setErrorMessage('VC locked by Jayu.');
       setTimeout(() => setErrorMessage(''), 3000);
       return;
     }
@@ -430,7 +430,7 @@ export const LoungeChatPanel = ({ embedded = false }) => {
               <div className="flex items-center space-x-2">
                 <span className="w-2 h-2 rounded-full bg-brand-pink animate-ping" />
                 <span className="text-xs font-bold text-white">
-                  Jazz Live {callState.type === 'vc' ? 'VC' : 'AC'} ({callState.participants.length})
+                  Jayu Live {callState.type === 'vc' ? 'VC' : 'AC'} ({callState.participants.length})
                 </span>
               </div>
               <button onClick={() => setStageExpanded(!stageExpanded)} className="p-1 text-slate-400">
@@ -447,7 +447,7 @@ export const LoungeChatPanel = ({ embedded = false }) => {
                     ) : (
                       <img
                         src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=800"
-                        alt="Jazz"
+                        alt="Jayu"
                         className="w-full h-full object-cover"
                       />
                     )
@@ -455,10 +455,10 @@ export const LoungeChatPanel = ({ embedded = false }) => {
                     <div className="flex flex-col items-center space-y-1.5">
                       <img
                         src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=400"
-                        alt="Jazz"
+                        alt="Jayu"
                         className="w-16 h-16 rounded-full object-cover ring-2 ring-brand-pink"
                       />
-                      <span className="text-xs font-bold text-white">Jazz Audio Live</span>
+                      <span className="text-xs font-bold text-white">Jayu Audio Live</span>
                     </div>
                   )}
                 </div>
@@ -611,7 +611,7 @@ export const LoungeChatPanel = ({ embedded = false }) => {
       <div className="flex-1 glass-card p-3 rounded-2xl border border-dark-750 overflow-y-auto space-y-2.5">
         {messages.map((msg) => {
           const isSender = user && (msg.senderId === user.id || msg.senderId === user._id);
-          const isJazz =
+          const isJayu =
             msg.senderRole === 'model' || msg.senderRole === 'admin' || msg.senderRole === 'host';
           const isSystem = msg.senderRole === 'system' || msg.senderName === 'SYSTEM';
 
@@ -633,7 +633,7 @@ export const LoungeChatPanel = ({ embedded = false }) => {
               <img
                 src={
                   msg.senderAvatar ||
-                  (isJazz
+                  (isJayu
                     ? 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200'
                     : 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=200')
                 }
@@ -643,10 +643,10 @@ export const LoungeChatPanel = ({ embedded = false }) => {
 
               <div className={`max-w-[80%] space-y-0.5 ${isSender ? 'items-end' : ''}`}>
                 <div className="flex items-center space-x-1.5 text-[10px]">
-                  <span className={`font-bold ${isJazz ? 'text-brand-pink' : 'text-slate-300'}`}>
+                  <span className={`font-bold ${isJayu ? 'text-brand-pink' : 'text-slate-300'}`}>
                     {msg.senderName}
                   </span>
-                  {isJazz && (
+                  {isJayu && (
                     <span className="px-1 py-0.2 rounded bg-brand-pink/20 text-brand-pink text-[9px] font-bold">
                       HOST
                     </span>
@@ -658,7 +658,7 @@ export const LoungeChatPanel = ({ embedded = false }) => {
 
                 <div
                   className={`p-2.5 rounded-2xl text-xs leading-relaxed ${
-                    isJazz
+                    isJayu
                       ? 'bg-brand-pink/15 border border-brand-pink/30 text-white'
                       : isSender
                       ? 'bg-brand-purple text-white'

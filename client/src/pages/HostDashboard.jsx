@@ -80,13 +80,13 @@ export const HostDashboard = () => {
 
   // Profile / Website Info / UPI State
   const [profileForm, setProfileForm] = useState({
-    name: 'Jazz',
+    name: 'Jayu',
     age: 20,
     tagline: '1-on-1 Video, Audio & Chat',
     bio: '',
     location: 'Mumbai, India',
     heroImage: '',
-    upiId: 'jazz@upi',
+    upiId: 'jayu@upi',
     isAvailableForCalls: true,
   });
   const [heroImageFile, setHeroImageFile] = useState(null);
@@ -130,13 +130,13 @@ export const HostDashboard = () => {
         const profile = dashRes.data.data.profile;
         if (profile) {
           setProfileForm({
-            name: profile.name || 'Jazz',
+            name: profile.name || 'Jayu',
             age: profile.age || 20,
             tagline: profile.tagline || '1-on-1 Video, Audio & Chat',
             bio: profile.bio || '',
             location: profile.location || 'Mumbai, India',
             heroImage: profile.heroImage || '',
-            upiId: profile.upiId || 'jazz@upi',
+            upiId: profile.upiId || 'jayu@upi',
             isAvailableForCalls: profile.isAvailableForCalls !== false,
           });
           if (profile.heroImage) setHeroImagePreview(profile.heroImage);
@@ -279,7 +279,7 @@ export const HostDashboard = () => {
       const formData = new FormData();
       if (galleryFile) formData.append('image', galleryFile);
       else formData.append('url', galleryUrlInput.trim());
-      formData.append('caption', galleryCaption.trim() || 'Jazz');
+      formData.append('caption', galleryCaption.trim() || 'Jayu');
       formData.append('category', galleryCategory);
 
       const res = await api.post('/host/gallery', formData, {
@@ -1076,7 +1076,7 @@ export const HostDashboard = () => {
                         </button>
                         <div className="absolute bottom-2 left-2 right-2">
                           <span className="text-[11px] font-bold text-white block truncate">
-                            {img.caption || 'Jazz'}
+                            {img.caption || 'Jayu'}
                           </span>
                           <span className="text-[9px] uppercase text-brand-pink font-bold">
                             {img.category} • ♥ {img.likes || 0}
@@ -1175,7 +1175,7 @@ export const HostDashboard = () => {
                     required
                     value={profileForm.upiId}
                     onChange={(e) => setProfileForm({ ...profileForm, upiId: e.target.value })}
-                    placeholder="jazz@upi"
+                    placeholder="jayu@upi"
                     className="w-full px-3.5 py-2.5 rounded-xl bg-dark-950 border border-dark-700 text-brand-pink font-mono text-sm font-bold"
                   />
                 </div>

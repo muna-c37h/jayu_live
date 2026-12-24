@@ -13,7 +13,7 @@ export const getServices = async (req, res, next) => {
 
 // @desc    Update a service (name, durations, prices)
 // @route   PUT /api/services/:id
-// @access  Private (Model / Jazz only)
+// @access  Private (Model / Jayu only)
 export const updateService = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -45,7 +45,7 @@ export const updateService = async (req, res, next) => {
 
 // @desc    Add a new service
 // @route   POST /api/services
-// @access  Private (Model / Jazz only)
+// @access  Private (Model / Jayu only)
 export const createService = async (req, res, next) => {
   try {
     const { title, type, description, durations, price, icon = 'Sparkles', features = [] } = req.body;
@@ -77,7 +77,7 @@ export const createService = async (req, res, next) => {
 
 // @desc    Delete a service
 // @route   DELETE /api/services/:id
-// @access  Private (Model / Jazz only)
+// @access  Private (Model / Jayu only)
 export const deleteService = async (req, res, next) => {
   try {
     const { id } = req.params;

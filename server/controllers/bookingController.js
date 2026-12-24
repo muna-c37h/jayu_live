@@ -46,7 +46,7 @@ export const getBookingById = async (req, res, next) => {
         bookingId: `JY-2026-${id.slice(-4).toUpperCase()}`,
         meetingRoomId: id,
         customer: { _id: req.user ? req.user.id : 'usr_client_1', name: req.user ? req.user.name : 'Client' },
-        host: { _id: 'usr_jazz_model', name: 'Jazz', age: 20 },
+        host: { _id: 'usr_jayu_model', name: 'Jayu', age: 20 },
         durationMinutes: 5,
         priceAmount: 400,
         bookingStatus: 'Confirmed',
@@ -79,7 +79,7 @@ export const createBooking = async (req, res, next) => {
     const finalPrice = (Number(priceAmount) || 200) + addonPrice;
 
     const bookingId = `JY-2026-${Math.floor(1000 + Math.random() * 9000)}`;
-    const meetingRoomId = `jazz-room-${crypto.randomBytes(4).toString('hex')}`;
+    const meetingRoomId = `jayu-room-${crypto.randomBytes(4).toString('hex')}`;
 
     const newBooking = {
       _id: `bk_${Date.now()}`,
@@ -92,8 +92,8 @@ export const createBooking = async (req, res, next) => {
         avatar: req.user ? req.user.avatar : '',
       },
       host: {
-        _id: 'usr_jazz_model',
-        name: 'Jazz',
+        _id: 'usr_jayu_model',
+        name: 'Jayu',
         email: process.env.HOST_EMAIL || 'jayu@gmail.com',
         age: 20,
       },
@@ -120,7 +120,7 @@ export const createBooking = async (req, res, next) => {
       message: 'Booking created! Please complete UPI payment to proceed.',
       data: newBooking,
       upiDetails: {
-        upiId: memoryStore.hostProfile.upiId || 'jazz@upi',
+        upiId: memoryStore.hostProfile.upiId || 'jayu@upi',
         amount: finalPrice,
         bookingId,
       },
@@ -173,7 +173,7 @@ export const submitBookingPayment = async (req, res, next) => {
       serviceName: booking.serviceName,
       gateway: 'upi_manual',
       status: 'pending_verification',
-      upiIdUsed: memoryStore.hostProfile.upiId || 'jazz@upi',
+      upiIdUsed: memoryStore.hostProfile.upiId || 'jayu@upi',
       utrNumber: booking.utrNumber,
       screenshotUrl: booking.screenshotUrl,
       createdAt: new Date(),
@@ -183,7 +183,7 @@ export const submitBookingPayment = async (req, res, next) => {
 
     return res.json({
       success: true,
-      message: 'Payment screenshot submitted! Jazz will verify your receipt shortly.',
+      message: 'Payment screenshot submitted! Jayu will verify your receipt shortly.',
       data: booking,
     });
   } catch (error) {
@@ -191,9 +191,9 @@ export const submitBookingPayment = async (req, res, next) => {
   }
 };
 
-// @desc    Step 3: Jazz manually approves or rejects payment (Sets status: 'Confirmed' or 'Cancelled')
+// @desc    Step 3: Jayu manually approves or rejects payment (Sets status: 'Confirmed' or 'Cancelled')
 // @route   POST /api/bookings/:id/verify-payment
-// @access  Private (Model / Jazz only)
+// @access  Private (Model / Jayu only)
 export const verifyBookingPayment = async (req, res, next) => {
   try {
     const { id } = req.params;

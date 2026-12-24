@@ -79,7 +79,7 @@ export const PrivateChatPage = () => {
           />
           <div>
             <h2 className="text-sm font-bold text-white leading-tight">
-              {isModel ? 'Client Chat' : 'Jazz (Age 20)'}
+              {isModel ? 'Client Chat' : 'Jayu (Age 20)'}
             </h2>
             <span className="text-[10px] text-emerald-400 font-semibold">Private • Encrypted</span>
           </div>

@@ -81,9 +81,9 @@ export const BookingPage = () => {
   const [copiedUpi, setCopiedUpi] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
-  const [upiId, setUpiId] = useState('jazz@upi');
+  const [upiId, setUpiId] = useState('jayu@upi');
   const [customQrImage, setCustomQrImage] = useState(null);
-  const [payeeName, setPayeeName] = useState('Jazz');
+  const [payeeName, setPayeeName] = useState('Jayu');
 
   useEffect(() => {
     const fetchBookingConfig = async () => {
@@ -242,7 +242,7 @@ export const BookingPage = () => {
     }
   };
 
-  const upiIntent = `upi://pay?pa=${upiId}&pn=${encodeURIComponent(payeeName || 'Jazz')}&am=${totalPrice}&cu=INR&tn=${encodeURIComponent(bookingData?.bookingId || 'Jazz Booking')}`;
+  const upiIntent = `upi://pay?pa=${upiId}&pn=${encodeURIComponent(payeeName || 'Jayu')}&am=${totalPrice}&cu=INR&tn=${encodeURIComponent(bookingData?.bookingId || 'Jayu Booking')}`;
   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(upiIntent)}&bgcolor=100E17&color=EC4899`;
 
   return (
@@ -460,7 +460,7 @@ export const BookingPage = () => {
               alt="UPI QR"
               className="w-36 h-36 rounded-xl object-contain bg-dark-950 p-1.5 border border-brand-pink/30"
               onError={(e) => {
-                e.target.src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=jazz@upi';
+                e.target.src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=jayu@upi';
               }}
             />
 
@@ -548,7 +548,7 @@ export const BookingPage = () => {
 
           <div className="space-y-1">
             <h2 className="text-lg font-bold text-white">Payment Submitted</h2>
-            <p className="text-xs text-slate-400">Waiting for Jazz to verify your UPI receipt.</p>
+            <p className="text-xs text-slate-400">Waiting for Jayu to verify your UPI receipt.</p>
           </div>
 
           <div className="p-3.5 rounded-xl bg-dark-850 border border-dark-750 text-left text-xs space-y-2">
