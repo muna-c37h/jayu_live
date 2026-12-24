@@ -1,43 +1,148 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Send, Image as ImageIcon, X, CheckCheck } from 'lucide-react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import {
+  Send,
+  Image as ImageIcon,
+  X,
+  CheckCheck,
+  ArrowLeft,
+  MessageSquare,
+  Search,
+} from 'lucide-react';
 import { io } from 'socket.io-client';
 import { useAuth } from '../context/AuthContext';
 import { SOCKET_URL } from '../services/config';
 
+const formatInboxTime = (value) => {
+  if (!value) return '';
+  const date = new Date(value);
+  const now = new Date();
+  const isToday = date.toDateString() === now.toDateString();
+  return isToday
+    ? date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    : date.toLocaleDateString([], { day: '2-digit', month: 'short' });
+};
+
 export const PrivateChatPage = () => {
   const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const queryClientId = searchParams.get('clientId') || '';
+
+  const isModel = Boolean(
+    user && (user.role === 'model' || user.role === 'admin' || user.role === 'host')
+  );
+  const userId = user?.id || user?._id || '';
+
+  const [conversations, setConversations] = useState([]);
+  const [inboxLoaded, setInboxLoaded] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedClientId, setSelectedClientId] = useState(queryClientId);
   const [messages, setMessages] = useState([]);
   const [inputMessage, setInputMessage] = useState('');
   const [imagePreview, setImagePreview] = useState('');
 
   const socketRef = useRef(null);
   const messagesEndRef = useRef(null);
+  const activeConversationRef = useRef('');
+  const userRef = useRef(user);
 
-  const isModel = user && (user.role === 'model' || user.role === 'admin' || user.role === 'host');
-  const conversationId = isModel ? 'usr_client_1' : user ? user.id || user._id : 'usr_client_1';
+  useEffect(() => {
+    userRef.current = user;
+  }, [user]);
+
+  useEffect(() => {
+    if (isModel) {
+      setSelectedClientId(queryClientId);
+    }
+  }, [isModel, queryClientId]);
+
+  const activeConversationId = isModel ? selectedClientId : userId;
+
+  useEffect(() => {
+    activeConversationRef.current = activeConversationId;
+  }, [activeConversationId]);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  // Single Socket.IO connection for both Host Inbox and Active Thread
   useEffect(() => {
+    if (!userId) return;
+
     const socket = io(SOCKET_URL, { transports: ['websocket', 'polling'] });
     socketRef.current = socket;
 
-    socket.emit('private-chat:join', { conversationId, user });
+    const subscribe = () => {
+      if (isModel) {
+        socket.emit('private-chat:host-subscribe', { user: userRef.current });
+      }
+      if (activeConversationRef.current) {
+        socket.emit('private-chat:join', {
+          conversationId: activeConversationRef.current,
+          user: userRef.current,
+        });
+      }
+    };
 
-    socket.on('private-chat:history', ({ messages: history }) => {
+    if (socket.connected) subscribe();
+    socket.on('connect', subscribe);
+
+    socket.on('private-chat:conversations', ({ conversations: list }) => {
+      setConversations(list || []);
+      setInboxLoaded(true);
+    });
+
+    socket.on('private-chat:history', ({ conversationId, messages: history }) => {
+      if (conversationId && conversationId !== activeConversationRef.current) return;
       setMessages(history || []);
       setTimeout(scrollToBottom, 100);
     });
 
     socket.on('private-chat:new-message', (msg) => {
+      if (msg.conversationId && msg.conversationId !== activeConversationRef.current) return;
       setMessages((prev) => [...prev, msg]);
       setTimeout(scrollToBottom, 100);
     });
 
-    return () => socket.disconnect();
-  }, [conversationId, user]);
+    return () => {
+      socket.disconnect();
+      socketRef.current = null;
+    };
+  }, [userId, isModel]);
+
+  // Switch active conversation room cleanly
+  useEffect(() => {
+    const socket = socketRef.current;
+    if (!socket || !userId) return;
+
+    if (!activeConversationId) {
+      setMessages([]);
+      socket.emit('private-chat:leave', {});
+      return;
+    }
+
+    setMessages([]);
+    socket.emit('private-chat:join', {
+      conversationId: activeConversationId,
+      user: userRef.current,
+    });
+  }, [activeConversationId, userId]);
+
+  const handleSelectConversation = (convId) => {
+    setSelectedClientId(convId);
+    setInputMessage('');
+    setImagePreview('');
+    setSearchParams({ clientId: convId });
+  };
+
+  const handleBackToInbox = () => {
+    setSelectedClientId('');
+    setMessages([]);
+    setInputMessage('');
+    setImagePreview('');
+    setSearchParams({});
+  };
 
   const handleImageChange = (e) => {
     const file = e.target.files[0];
@@ -50,38 +155,168 @@ export const PrivateChatPage = () => {
 
   const handleSendMessage = (e) => {
     e.preventDefault();
-    if (!inputMessage.trim() && !imagePreview) return;
+    if (!activeConversationId || (!inputMessage.trim() && !imagePreview)) return;
 
     socketRef.current?.emit('private-chat:send-message', {
-      conversationId,
+      conversationId: activeConversationId,
       message: inputMessage,
       image: imagePreview,
-      user,
+      user: userRef.current,
     });
 
     setInputMessage('');
     setImagePreview('');
   };
 
+  const selectedConversation = useMemo(
+    () => conversations.find((c) => c.conversationId === activeConversationId) || null,
+    [conversations, activeConversationId]
+  );
+
+  const filteredConversations = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    if (!q) return conversations;
+    return conversations.filter(
+      (c) =>
+        (c.clientName || '').toLowerCase().includes(q) ||
+        (c.clientEmail || '').toLowerCase().includes(q) ||
+        (c.lastMessage || '').toLowerCase().includes(q)
+    );
+  }, [conversations, searchTerm]);
+
+  const totalUnread = useMemo(
+    () => conversations.reduce((sum, c) => sum + (c.unreadCount || 0), 0),
+    [conversations]
+  );
+
+  // HOST INBOX VIEW: list of all users who sent messages to host
+  if (isModel && !activeConversationId) {
+    return (
+      <div className="px-3 py-3 h-[calc(100dvh-130px)] flex flex-col">
+        <div className="glass-card p-3 rounded-2xl border border-dark-750 flex items-center justify-between mb-2.5 flex-shrink-0">
+          <div className="flex items-center space-x-2.5">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-pink to-brand-purple flex items-center justify-center text-white">
+              <MessageSquare className="w-4 h-4" />
+            </div>
+            <div>
+              <h2 className="text-sm font-bold text-white leading-tight">Messages</h2>
+              <span className="text-[10px] text-slate-400 font-semibold">
+                {conversations.length} {conversations.length === 1 ? 'client' : 'clients'}
+              </span>
+            </div>
+          </div>
+          {totalUnread > 0 && (
+            <span className="px-2 py-0.5 rounded-full bg-brand-pink text-white text-[10px] font-bold">
+              {totalUnread} new
+            </span>
+          )}
+        </div>
+
+        {conversations.length >= 3 && (
+          <div className="relative mb-2.5 flex-shrink-0">
+            <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-500" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search user..."
+              className="w-full pl-9 pr-3 py-2 rounded-xl bg-dark-850 border border-dark-750 text-white placeholder-slate-500 text-xs focus:outline-none focus:border-brand-pink"
+            />
+          </div>
+        )}
+
+        <div className="flex-1 glass-card p-2.5 rounded-2xl border border-dark-750 overflow-y-auto space-y-2">
+          {!inboxLoaded ? (
+            <div className="h-full flex items-center justify-center text-xs text-slate-400">
+              Loading messages...
+            </div>
+          ) : filteredConversations.length === 0 ? (
+            <div className="h-full flex flex-col items-center justify-center text-center px-6 space-y-2">
+              <MessageSquare className="w-8 h-8 text-slate-600" />
+              <p className="text-sm font-bold text-white">No messages yet</p>
+              <p className="text-xs text-slate-400">
+                When a user sends you a message, they will appear here.
+              </p>
+            </div>
+          ) : (
+            filteredConversations.map((conv) => (
+              <button
+                key={conv.conversationId}
+                type="button"
+                onClick={() => handleSelectConversation(conv.conversationId)}
+                className="w-full p-2.5 rounded-xl bg-dark-900/80 hover:bg-dark-850 border border-dark-800 hover:border-brand-pink/40 flex items-center space-x-3 text-left transition"
+              >
+                <img
+                  src={conv.clientAvatar}
+                  alt={conv.clientName}
+                  className="w-10 h-10 rounded-full object-cover ring-2 ring-brand-purple/60 flex-shrink-0"
+                />
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-white truncate">
+                      {conv.clientName}
+                    </span>
+                    <span className="text-[10px] text-slate-500 flex-shrink-0">
+                      {formatInboxTime(conv.lastMessageAt)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 mt-0.5">
+                    <span className="text-[11px] text-slate-400 truncate">
+                      {conv.lastSenderRole === 'model' ? 'You: ' : ''}
+                      {conv.lastMessage || 'New message'}
+                    </span>
+                    {conv.unreadCount > 0 && (
+                      <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-brand-pink text-white text-[10px] font-bold flex items-center justify-center flex-shrink-0">
+                        {conv.unreadCount}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </button>
+            ))
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // THREAD VIEW (Host viewing selected client, or Client chatting with Jayu)
+  const chatAvatar = isModel
+    ? selectedConversation?.clientAvatar ||
+      'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=200'
+    : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200';
+  const chatTitle = isModel
+    ? selectedConversation?.clientName || 'Client Chat'
+    : 'Jayu (Age 20)';
+  const chatSubtitle = isModel
+    ? selectedConversation?.clientEmail || 'Private • Encrypted'
+    : 'Private • Encrypted';
+
   return (
     <div className="px-3 py-3 h-[calc(100dvh-130px)] flex flex-col">
       {/* Compact Header */}
       <div className="glass-card p-3 rounded-2xl border border-dark-750 flex items-center justify-between mb-2.5 flex-shrink-0">
-        <div className="flex items-center space-x-2.5">
+        <div className="flex items-center space-x-2.5 min-w-0">
+          {isModel && (
+            <button
+              type="button"
+              onClick={handleBackToInbox}
+              className="p-1.5 rounded-lg bg-dark-850 border border-dark-750 text-slate-300 hover:text-white flex-shrink-0"
+              aria-label="Back to messages"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+          )}
           <img
-            src={
-              isModel
-                ? 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=200'
-                : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200'
-            }
-            alt="Chat"
-            className="w-9 h-9 rounded-full object-cover ring-2 ring-brand-purple"
+            src={chatAvatar}
+            alt={chatTitle}
+            className="w-9 h-9 rounded-full object-cover ring-2 ring-brand-purple flex-shrink-0"
           />
-          <div>
-            <h2 className="text-sm font-bold text-white leading-tight">
-              {isModel ? 'Client Chat' : 'Jayu (Age 20)'}
-            </h2>
-            <span className="text-[10px] text-emerald-400 font-semibold">Private • Encrypted</span>
+          <div className="min-w-0">
+            <h2 className="text-sm font-bold text-white leading-tight truncate">{chatTitle}</h2>
+            <span className="text-[10px] text-emerald-400 font-semibold block truncate">
+              {chatSubtitle}
+            </span>
           </div>
         </div>
       </div>
@@ -112,8 +347,17 @@ export const PrivateChatPage = () => {
                   )}
                   {msg.message && <p>{msg.message}</p>}
                 </div>
-                <div className={`flex items-center space-x-1 text-[10px] text-slate-500 px-1 ${isMe ? 'justify-end' : ''}`}>
-                  <span>{new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                <div
+                  className={`flex items-center space-x-1 text-[10px] text-slate-500 px-1 ${
+                    isMe ? 'justify-end' : ''
+                  }`}
+                >
+                  <span>
+                    {new Date(msg.createdAt).toLocaleTimeString([], {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                  </span>
                   {isMe && <CheckCheck className="w-3 h-3 text-brand-pink" />}
                 </div>
               </div>

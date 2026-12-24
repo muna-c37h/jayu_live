@@ -669,7 +669,11 @@ export const HostDashboard = () => {
                           <span>Start Call</span>
                         </Link>
                         <Link
-                          to="/private-chat"
+                          to={
+                            b.customer?._id || b.customer?.id
+                              ? `/private-chat?clientId=${encodeURIComponent(b.customer._id || b.customer.id)}`
+                              : '/private-chat'
+                          }
                           className="px-3 py-2 btn-secondary rounded-xl text-xs font-semibold flex items-center space-x-1"
                         >
                           <MessageSquare className="w-3.5 h-3.5" />

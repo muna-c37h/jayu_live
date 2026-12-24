@@ -44,6 +44,48 @@ const resetLoungeCall = () => {
   };
 };
 
+const HOST_INBOX_ROOM = 'host_private_inbox';
+
+const isHostRole = (role) => role === 'model' || role === 'admin' || role === 'host';
+
+const buildHostInboxList = () => {
+  const entries = Object.entries(memoryStore.privateConversations || {});
+  const list = [];
+
+  for (const [conversationId, messages] of entries) {
+    if (!Array.isArray(messages) || messages.length === 0) continue;
+
+    // Only show users who have actually sent a message to the host
+    const clientMessages = messages.filter((m) => !isHostRole(m.senderRole));
+    if (clientMessages.length === 0) continue;
+
+    const latestClientMsg = clientMessages[clientMessages.length - 1];
+    const lastMsg = messages[messages.length - 1];
+    const userRecord = memoryStore.users.find(
+      (u) => (u.id || u._id) === conversationId || (latestClientMsg.senderId && (u.id || u._id) === latestClientMsg.senderId)
+    );
+    const unreadCount = clientMessages.filter((m) => !m.read).length;
+
+    list.push({
+      conversationId,
+      clientId: userRecord?.id || userRecord?._id || latestClientMsg.senderId || conversationId,
+      clientName: userRecord?.name || latestClientMsg.senderName || 'Client',
+      clientEmail: userRecord?.email || '',
+      clientAvatar:
+        userRecord?.avatar ||
+        latestClientMsg.senderAvatar ||
+        'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=200',
+      lastMessage: lastMsg.message || (lastMsg.image ? 'Photo' : ''),
+      lastMessageAt: lastMsg.createdAt,
+      lastSenderRole: lastMsg.senderRole || 'client',
+      unreadCount,
+    });
+  }
+
+  list.sort((a, b) => new Date(b.lastMessageAt || 0) - new Date(a.lastMessageAt || 0));
+  return list;
+};
+
 export const registerChatSocket = (io, socket) => {
   // ---------------------------------------------------------------
   // 1. PUBLIC GROUP CHAT & LIVE AC / VC CALL
@@ -527,16 +569,51 @@ export const registerChatSocket = (io, socket) => {
   // ---------------------------------------------------------------
   // 2. PRIVATE 1-ON-1 CHAT (Jayu <-> Client)
   // ---------------------------------------------------------------
+  socket.on('private-chat:host-subscribe', ({ user }) => {
+    try {
+      if (!isAdminOrHostUser(user)) return;
+      socket.join(HOST_INBOX_ROOM);
+      socket.emit('private-chat:conversations', { conversations: buildHostInboxList() });
+    } catch (err) {
+      console.error('[Private Chat Inbox Subscribe Error]', err.message);
+    }
+  });
+
+  socket.on('private-chat:leave', ({ conversationId }) => {
+    if (conversationId) {
+      socket.leave(conversationId);
+      if (socket.privateRoomId === conversationId) {
+        socket.privateRoomId = null;
+      }
+    } else if (socket.privateRoomId) {
+      socket.leave(socket.privateRoomId);
+      socket.privateRoomId = null;
+    }
+  });
+
   socket.on('private-chat:join', async ({ conversationId, user }) => {
     try {
-      if (!conversationId) return;
-      socket.join(conversationId);
-      socket.privateRoomId = conversationId;
+      const verifiedUser = resolveVerifiedUser(user);
+      if (!verifiedUser) return;
 
-      if (!memoryStore.privateConversations[conversationId]) {
-        memoryStore.privateConversations[conversationId] = [
+      const isModel = isAdminOrHostUser(verifiedUser);
+      const userId = verifiedUser.id || verifiedUser._id;
+      const targetConversationId = isModel ? conversationId : userId;
+      if (!targetConversationId) return;
+
+      // Leave previous thread room so switching chats never mixes messages
+      if (socket.privateRoomId && socket.privateRoomId !== targetConversationId) {
+        socket.leave(socket.privateRoomId);
+      }
+
+      socket.join(targetConversationId);
+      socket.privateRoomId = targetConversationId;
+
+      if (!memoryStore.privateConversations[targetConversationId]) {
+        memoryStore.privateConversations[targetConversationId] = [
           {
             _id: `pvt_init_${Date.now()}`,
+            conversationId: targetConversationId,
             senderId: 'usr_jayu_model',
             senderName: 'Jayu',
             senderRole: 'model',
@@ -548,16 +625,24 @@ export const registerChatSocket = (io, socket) => {
         ];
       }
 
-      // Mark unread messages as read
-      memoryStore.privateConversations[conversationId].forEach((m) => {
-        if (user && m.senderId !== (user.id || user._id)) {
+      // Mark unread messages from the other party as read
+      let readChanged = false;
+      memoryStore.privateConversations[targetConversationId].forEach((m) => {
+        if (m.senderId !== userId && !m.read) {
           m.read = true;
+          readChanged = true;
         }
       });
+      if (readChanged) {
+        saveMemoryStore();
+        io.in(HOST_INBOX_ROOM).emit('private-chat:conversations', {
+          conversations: buildHostInboxList(),
+        });
+      }
 
       socket.emit('private-chat:history', {
-        conversationId,
-        messages: memoryStore.privateConversations[conversationId],
+        conversationId: targetConversationId,
+        messages: memoryStore.privateConversations[targetConversationId],
       });
     } catch (err) {
       console.error('[Private Chat Join Error]', err.message);
@@ -566,28 +651,38 @@ export const registerChatSocket = (io, socket) => {
 
   socket.on('private-chat:send-message', async ({ conversationId, message, image, user }) => {
     try {
+      const verifiedUser = resolveVerifiedUser(user);
+      if (!verifiedUser) return;
       if ((!message || message.trim() === '') && !image) return;
+
+      const isModel = isAdminOrHostUser(verifiedUser);
+      const userId = verifiedUser.id || verifiedUser._id;
+      const targetConversationId = isModel ? conversationId : userId;
+      if (!targetConversationId) return;
 
       const msgObj = {
         _id: `pvt_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
-        conversationId,
-        senderId: user ? (user.id || user._id) : 'client',
-        senderName: user ? user.name : 'Client',
-        senderRole: user ? user.role : 'client',
-        senderAvatar: user ? user.avatar : '',
+        conversationId: targetConversationId,
+        senderId: userId,
+        senderName: verifiedUser.name || (isModel ? 'Jayu' : 'Client'),
+        senderRole: isModel ? 'model' : 'client',
+        senderAvatar: verifiedUser.avatar || '',
         message: message ? message.trim() : '',
         image: image || null,
         createdAt: new Date(),
         read: false,
       };
 
-      if (!memoryStore.privateConversations[conversationId]) {
-        memoryStore.privateConversations[conversationId] = [];
+      if (!memoryStore.privateConversations[targetConversationId]) {
+        memoryStore.privateConversations[targetConversationId] = [];
       }
-      memoryStore.privateConversations[conversationId].push(msgObj);
+      memoryStore.privateConversations[targetConversationId].push(msgObj);
       saveMemoryStore();
 
-      io.in(conversationId).emit('private-chat:new-message', msgObj);
+      io.in(targetConversationId).emit('private-chat:new-message', msgObj);
+      io.in(HOST_INBOX_ROOM).emit('private-chat:conversations', {
+        conversations: buildHostInboxList(),
+      });
     } catch (err) {
       console.error('[Private Chat Send Error]', err.message);
     }
