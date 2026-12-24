@@ -10,6 +10,7 @@ import {
   updateGalleryImage,
   deleteGalleryImage,
   likeGalleryImage,
+  getHostMessages,
 } from '../controllers/hostController.js';
 import { protect, authorize } from '../middleware/auth.js';
 import { uploadScreenshot } from '../middleware/upload.js';
@@ -18,6 +19,7 @@ const router = express.Router();
 
 router.get('/profile', getHostProfile);
 router.get('/dashboard', protect, authorize('model', 'admin', 'host'), getHostDashboard);
+router.get('/messages', protect, authorize('model', 'admin', 'host'), getHostMessages);
 router.put(
   '/profile',
   protect,

@@ -8,9 +8,12 @@ import {
   ArrowLeft,
   MessageSquare,
   Search,
+  RefreshCw,
 } from 'lucide-react';
 import { io } from 'socket.io-client';
 import { useAuth } from '../context/AuthContext';
+import { useSocket } from '../context/SocketContext';
+import api from '../services/api';
 import { SOCKET_URL } from '../services/config';
 
 const formatInboxTime = (value) => {
@@ -25,6 +28,7 @@ const formatInboxTime = (value) => {
 
 export const PrivateChatPage = () => {
   const { user } = useAuth();
+  const { setHostUnreadCount } = useSocket();
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClientId = searchParams.get('clientId') || '';
 
@@ -35,6 +39,7 @@ export const PrivateChatPage = () => {
 
   const [conversations, setConversations] = useState([]);
   const [inboxLoaded, setInboxLoaded] = useState(false);
+  const [refreshingInbox, setRefreshingInbox] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedClientId, setSelectedClientId] = useState(queryClientId);
   const [messages, setMessages] = useState([]);
@@ -66,11 +71,42 @@ export const PrivateChatPage = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  const fetchInbox = async (showSpinner = false) => {
+    if (!isModel) return;
+    if (showSpinner) setRefreshingInbox(true);
+    try {
+      const res = await api.get('/host/messages');
+      if (res.data?.success) {
+        const list = res.data.data || [];
+        setConversations(list);
+        setHostUnreadCount(
+          list.reduce((sum, c) => sum + (c.unreadCount || 0), 0)
+        );
+      }
+    } catch (err) {
+      console.warn('[Host Messages Load Error]', err.message);
+    } finally {
+      setInboxLoaded(true);
+      if (showSpinner) setRefreshingInbox(false);
+    }
+  };
+
+  // Initial HTTP load for Host inbox so messages show immediately even before socket connects
+  useEffect(() => {
+    if (isModel && userId) {
+      fetchInbox(false);
+    }
+  }, [isModel, userId]);
+
   // Single Socket.IO connection for both Host Inbox and Active Thread
   useEffect(() => {
     if (!userId) return;
 
-    const socket = io(SOCKET_URL, { transports: ['websocket', 'polling'] });
+    const socket = io(SOCKET_URL, {
+      transports: ['websocket', 'polling'],
+      reconnectionAttempts: Infinity,
+      reconnectionDelay: 1500,
+    });
     socketRef.current = socket;
 
     const subscribe = () => {
@@ -89,8 +125,12 @@ export const PrivateChatPage = () => {
     socket.on('connect', subscribe);
 
     socket.on('private-chat:conversations', ({ conversations: list }) => {
-      setConversations(list || []);
+      const nextList = list || [];
+      setConversations(nextList);
       setInboxLoaded(true);
+      setHostUnreadCount(
+        nextList.reduce((sum, c) => sum + (c.unreadCount || 0), 0)
+      );
     });
 
     socket.on('private-chat:history', ({ conversationId, messages: history }) => {
@@ -205,11 +245,21 @@ export const PrivateChatPage = () => {
               </span>
             </div>
           </div>
-          {totalUnread > 0 && (
-            <span className="px-2 py-0.5 rounded-full bg-brand-pink text-white text-[10px] font-bold">
-              {totalUnread} new
-            </span>
-          )}
+          <div className="flex items-center space-x-2">
+            {totalUnread > 0 && (
+              <span className="px-2 py-0.5 rounded-full bg-brand-pink text-white text-[10px] font-bold">
+                {totalUnread} new
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => fetchInbox(true)}
+              className="p-2 rounded-xl bg-dark-850 border border-dark-750 text-slate-300 hover:text-white"
+              aria-label="Refresh messages"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${refreshingInbox ? 'animate-spin' : ''}`} />
+            </button>
+          </div>
         </div>
 
         {conversations.length >= 3 && (

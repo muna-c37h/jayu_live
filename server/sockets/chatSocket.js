@@ -8,7 +8,10 @@ const resolveVerifiedUser = (clientUser) => {
     if (stored) return stored;
   }
   if (clientUser.email) {
-    const byEmail = memoryStore.users.find((u) => u.email === clientUser.email);
+    const emailLower = String(clientUser.email).trim().toLowerCase();
+    const byEmail = memoryStore.users.find(
+      (u) => (u.email || '').trim().toLowerCase() === emailLower
+    );
     if (byEmail) return byEmail;
   }
   return clientUser;
@@ -48,7 +51,7 @@ const HOST_INBOX_ROOM = 'host_private_inbox';
 
 const isHostRole = (role) => role === 'model' || role === 'admin' || role === 'host';
 
-const buildHostInboxList = () => {
+export const buildHostInboxList = () => {
   const entries = Object.entries(memoryStore.privateConversations || {});
   const list = [];
 

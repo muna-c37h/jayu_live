@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { memoryStore, saveMemoryStore } from '../config/memoryStore.js';
+import { buildHostInboxList } from '../sockets/chatSocket.js';
 
 // @desc    Get Jayu Model / Admin Dashboard summary & metrics
 export const getHostDashboard = async (req, res, next) => {
@@ -241,6 +242,22 @@ export const deleteGalleryImage = async (req, res, next) => {
       saveMemoryStore();
     }
     return res.json({ success: true, message: 'Photo removed from gallery.' });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Get all private message conversations for Host inbox
+export const getHostMessages = async (req, res, next) => {
+  try {
+    const conversations = buildHostInboxList();
+    const unreadTotal = conversations.reduce((sum, c) => sum + (c.unreadCount || 0), 0);
+    return res.json({
+      success: true,
+      count: conversations.length,
+      unreadTotal,
+      data: conversations,
+    });
   } catch (error) {
     next(error);
   }

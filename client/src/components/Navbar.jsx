@@ -16,9 +16,11 @@ import {
   Home as HomeIcon,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useSocket } from '../context/SocketContext';
 
 export const Navbar = () => {
   const { user, logout } = useAuth();
+  const { hostUnreadCount } = useSocket();
   const [menuOpen, setMenuOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
@@ -57,7 +59,7 @@ export const Navbar = () => {
               <Link
                 to="/private-chat"
                 onClick={() => setMenuOpen(false)}
-                className={`p-2 rounded-xl border transition ${
+                className={`relative p-2 rounded-xl border transition ${
                   location.pathname === '/private-chat'
                     ? 'bg-brand-pink/20 border-brand-pink/40 text-brand-pink'
                     : 'bg-dark-850 border-dark-750 text-slate-300'
@@ -65,6 +67,11 @@ export const Navbar = () => {
                 aria-label="Private Chat"
               >
                 <MessageSquare className="w-4 h-4" />
+                {isModel && hostUnreadCount > 0 && (
+                  <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-[16px] px-1 rounded-full bg-brand-pink text-white text-[9px] font-black flex items-center justify-center ring-2 ring-dark-900">
+                    {hostUnreadCount > 99 ? '99+' : hostUnreadCount}
+                  </span>
+                )}
               </Link>
 
               <Link
@@ -220,11 +227,18 @@ export const Navbar = () => {
 
             <Link
               to="/private-chat"
-              className={`flex flex-col items-center py-1 px-3 rounded-lg text-[10px] font-semibold transition ${
+              className={`relative flex flex-col items-center py-1 px-3 rounded-lg text-[10px] font-semibold transition ${
                 location.pathname === '/private-chat' ? 'text-brand-pink' : 'text-slate-400'
               }`}
             >
-              <MessageSquare className="w-5 h-5 mb-0.5" />
+              <div className="relative">
+                <MessageSquare className="w-5 h-5 mb-0.5" />
+                {hostUnreadCount > 0 && (
+                  <span className="absolute -top-1.5 -right-2 min-w-[15px] h-[15px] px-1 rounded-full bg-brand-pink text-white text-[9px] font-black flex items-center justify-center ring-2 ring-dark-900">
+                    {hostUnreadCount > 99 ? '99+' : hostUnreadCount}
+                  </span>
+                )}
+              </div>
               <span>Messages</span>
             </Link>
 
