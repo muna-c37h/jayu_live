@@ -94,7 +94,7 @@ export const createBooking = async (req, res, next) => {
       host: {
         _id: 'usr_jazz_model',
         name: 'Jazz',
-        email: 'jazz@platform.com',
+        email: process.env.HOST_EMAIL || 'jayu@gmail.com',
         age: 20,
       },
       serviceType,

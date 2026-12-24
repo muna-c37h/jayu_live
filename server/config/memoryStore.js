@@ -9,116 +9,35 @@ const __dirname = path.dirname(__filename);
 const DATA_DIR = path.join(__dirname, '../data');
 const STORE_FILE = path.join(DATA_DIR, 'store.json');
 
-// Pre-hashed passwords
-const defaultHashedPassword = bcrypt.hashSync('Jazz@123', 10);
-const clientHashedPassword = bcrypt.hashSync('Client@123', 10);
-const legacyHashedPassword = bcrypt.hashSync('Cowgirl@123', 10);
+// Host account credentials (overrideable via HOST_EMAIL / HOST_PASSWORD env vars)
+const HOST_EMAIL = (process.env.HOST_EMAIL || 'jayu@gmail.com').trim().toLowerCase();
+const HOST_PASSWORD = process.env.HOST_PASSWORD || 'jayu@6666';
+const hostHashedPassword = bcrypt.hashSync(HOST_PASSWORD, 10);
+
+const REMOVED_DEMO_EMAILS = new Set([
+  'jazz@platform.com',
+  'jazz@admin.com',
+  'admin@platform.com',
+  'client@platform.com',
+  'client@vip.com',
+  'admin@wildrose.com',
+  'client@wildrose.com',
+]);
 
 const createDefaultStore = () => ({
-  // ONLY 2 ROLES: 'model' (Jazz) and 'client'
+  // ONLY 2 ROLES: 'model' (Host) and 'client' (self-registered users)
   users: [
     {
       _id: 'usr_jazz_model',
       id: 'usr_jazz_model',
       name: 'Jazz',
-      email: 'jazz@platform.com',
-      password: defaultHashedPassword,
+      email: HOST_EMAIL,
+      password: hostHashedPassword,
       role: 'model',
       age: 20,
       phone: '+91 98765 43210',
       avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=600',
       bio: '20 Years Old • Professional Model & Video Consultation Host. Book 1-on-1 private video, audio, or chat consultations.',
-      isVerified: true,
-      isSuspended: false,
-      createdAt: new Date(),
-    },
-    {
-      _id: 'usr_jazz_admin',
-      id: 'usr_jazz_admin',
-      name: 'Jazz',
-      email: 'jazz@admin.com',
-      password: defaultHashedPassword,
-      role: 'model',
-      age: 20,
-      phone: '+91 98765 43210',
-      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=600',
-      bio: '20 Years Old • Professional Model & Video Consultation Host.',
-      isVerified: true,
-      isSuspended: false,
-      createdAt: new Date(),
-    },
-    {
-      _id: 'usr_admin_platform',
-      id: 'usr_admin_platform',
-      name: 'Jazz (Admin)',
-      email: 'admin@platform.com',
-      password: defaultHashedPassword,
-      role: 'model',
-      age: 20,
-      phone: '+91 98765 43210',
-      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=600',
-      bio: 'Official Admin & Model',
-      isVerified: true,
-      isSuspended: false,
-      createdAt: new Date(),
-    },
-    {
-      _id: 'usr_client_1',
-      id: 'usr_client_1',
-      name: 'Rahul Sharma',
-      email: 'client@platform.com',
-      password: clientHashedPassword,
-      role: 'client',
-      phone: '+91 91234 56789',
-      avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=400',
-      bio: 'Verified Client',
-      walletBalance: 2500,
-      isVerified: true,
-      isSuspended: false,
-      createdAt: new Date(),
-    },
-    {
-      _id: 'usr_client_vip',
-      id: 'usr_client_vip',
-      name: 'Rahul Sharma',
-      email: 'client@vip.com',
-      password: clientHashedPassword,
-      role: 'client',
-      phone: '+91 91234 56789',
-      avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=400',
-      bio: 'Verified Client',
-      walletBalance: 2500,
-      isVerified: true,
-      isSuspended: false,
-      createdAt: new Date(),
-    },
-    // Backwards-compatible entries
-    {
-      _id: 'usr_admin_legacy',
-      id: 'usr_admin_legacy',
-      name: 'Jazz (Admin)',
-      email: 'admin@wildrose.com',
-      password: legacyHashedPassword,
-      role: 'model',
-      age: 20,
-      phone: '+91 98765 43210',
-      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=600',
-      bio: '20 Years Old • Official Host',
-      isVerified: true,
-      isSuspended: false,
-      createdAt: new Date(),
-    },
-    {
-      _id: 'usr_client_legacy',
-      id: 'usr_client_legacy',
-      name: 'Demo Client',
-      email: 'client@wildrose.com',
-      password: legacyHashedPassword,
-      role: 'client',
-      phone: '+91 91234 56789',
-      avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=400',
-      bio: 'Client',
-      walletBalance: 2500,
       isVerified: true,
       isSuspended: false,
       createdAt: new Date(),
@@ -242,7 +161,7 @@ const createDefaultStore = () => ({
       host: {
         _id: 'usr_jazz_model',
         name: 'Jazz',
-        email: 'jazz@platform.com',
+        email: HOST_EMAIL,
         age: 20,
       },
       serviceType: 'video_call',
@@ -270,7 +189,7 @@ const createDefaultStore = () => ({
       host: {
         _id: 'usr_jazz_model',
         name: 'Jazz',
-        email: 'jazz@platform.com',
+        email: HOST_EMAIL,
         age: 20,
       },
       serviceType: 'chat',
@@ -364,13 +283,16 @@ const createDefaultStore = () => ({
 
 const mergeUsers = (defaultUsers, savedUsers) => {
   if (!Array.isArray(savedUsers) || savedUsers.length === 0) return defaultUsers;
+  const cleanedSaved = savedUsers.filter(
+    (u) => !REMOVED_DEMO_EMAILS.has((u.email || '').toLowerCase())
+  );
   const existingEmails = new Set(
-    savedUsers.map((u) => (u.email || '').toLowerCase()).filter(Boolean)
+    cleanedSaved.map((u) => (u.email || '').toLowerCase()).filter(Boolean)
   );
   const missingDefaults = defaultUsers.filter(
     (u) => !existingEmails.has((u.email || '').toLowerCase())
   );
-  return [...savedUsers, ...missingDefaults];
+  return [...cleanedSaved, ...missingDefaults];
 };
 
 const loadMemoryStore = () => {

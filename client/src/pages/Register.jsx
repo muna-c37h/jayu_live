@@ -12,7 +12,6 @@ export const Register = () => {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState('client');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -22,7 +21,7 @@ export const Register = () => {
     setLoading(true);
 
     try {
-      const createdUser = await register({ name, email, phone, password, role });
+      await register({ name, email, phone, password });
       confetti({
         particleCount: 60,
         spread: 55,
@@ -30,11 +29,7 @@ export const Register = () => {
         colors: ['#EC4899', '#8B5CF6', '#FFFFFF'],
       });
 
-      if (createdUser.role === 'model' || createdUser.role === 'admin' || createdUser.role === 'host') {
-        navigate('/host');
-      } else {
-        navigate('/dashboard');
-      }
+      navigate('/dashboard');
     } catch (err) {
       setError(err.response?.data?.message || 'Registration failed.');
     } finally {
@@ -60,31 +55,6 @@ export const Register = () => {
         )}
 
         <form onSubmit={handleRegister} className="space-y-3">
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => setRole('client')}
-              className={`py-2.5 rounded-xl text-xs font-bold border ${
-                role === 'client'
-                  ? 'border-brand-purple bg-brand-purple/20 text-white'
-                  : 'border-dark-700 bg-dark-950 text-slate-400'
-              }`}
-            >
-              Client
-            </button>
-            <button
-              type="button"
-              onClick={() => setRole('model')}
-              className={`py-2.5 rounded-xl text-xs font-bold border ${
-                role === 'model'
-                  ? 'border-brand-pink bg-brand-pink/20 text-brand-pink'
-                  : 'border-dark-700 bg-dark-950 text-slate-400'
-              }`}
-            >
-              Host
-            </button>
-          </div>
-
           <div className="relative">
             <User className="absolute left-3.5 top-3.5 w-4 h-4 text-slate-500" />
             <input

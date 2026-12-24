@@ -38,12 +38,6 @@ export const Login = () => {
     }
   };
 
-  const handleQuickFill = (fillEmail, fillPass) => {
-    setEmail(fillEmail);
-    setPassword(fillPass);
-    setError('');
-  };
-
   return (
     <div className="min-h-[75dvh] flex items-center justify-center px-3.5 py-8">
       <div className="w-full glass-card p-5 rounded-2xl border border-dark-750 space-y-5">
@@ -52,24 +46,6 @@ export const Login = () => {
             <Sparkles className="w-5 h-5" />
           </div>
           <h1 className="text-xl font-bold text-white">Login</h1>
-        </div>
-
-        {/* Demo Quick Fill */}
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => handleQuickFill('jazz@platform.com', 'Jazz@123')}
-            className="py-2 rounded-xl bg-brand-pink/15 border border-brand-pink/30 text-brand-pink text-xs font-bold"
-          >
-            Jazz (Host)
-          </button>
-          <button
-            type="button"
-            onClick={() => handleQuickFill('client@platform.com', 'Client@123')}
-            className="py-2 rounded-xl bg-brand-purple/15 border border-brand-purple/30 text-brand-purpleLight text-xs font-bold"
-          >
-            Client Demo
-          </button>
         </div>
 
         {error && (

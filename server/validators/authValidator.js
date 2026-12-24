@@ -5,7 +5,7 @@ export const registerSchema = Joi.object({
   email: Joi.string().email().required(),
   phone: Joi.string().allow('', null).optional(),
   password: Joi.string().min(6).required(),
-  role: Joi.string().valid('client', 'model', 'customer', 'host', 'admin').default('client'),
+  role: Joi.string().valid('client').default('client'),
 });
 
 export const loginSchema = Joi.object({

@@ -15,9 +15,9 @@ export const register = async (req, res, next) => {
       return res.status(400).json({ success: false, message: error.details[0].message });
     }
 
-    const { name, email, phone, password, role } = value;
-    // Strictly 2 roles: 'model' (Jazz) and 'client'
-    const assignedRole = role === 'model' || role === 'admin' || role === 'host' ? 'model' : 'client';
+    const { name, email, phone, password } = value;
+    // Public registration is strictly for clients only
+    const assignedRole = 'client';
     const cleanEmail = email.trim().toLowerCase();
 
     if (mongoose.connection.readyState === 1) {
@@ -149,16 +149,6 @@ export const login = async (req, res, next) => {
       isMatch = await bcrypt.compare(password, user.password);
     } else {
       isMatch = user.password === password;
-    }
-
-    // Allow testing passwords for pre-seeded accounts
-    if (!isMatch) {
-      const isJazz = user.role === 'model' || user.role === 'admin' || user.role === 'host';
-      if (isJazz && (password === 'Jazz@123' || password === 'Cowgirl@123' || password === 'Admin@123')) {
-        isMatch = true;
-      } else if (!isJazz && (password === 'Client@123' || password === 'Cowgirl@123' || password === 'Client@1234')) {
-        isMatch = true;
-      }
     }
 
     if (!isMatch) {
