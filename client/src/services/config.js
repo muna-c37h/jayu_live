@@ -1,4 +1,11 @@
-const rawApiUrl = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+const PRODUCTION_BACKEND_URL = 'https://jayu-backend.onrender.com';
+
+const rawApiUrl = (
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.PROD ? PRODUCTION_BACKEND_URL : '')
+)
+  .trim()
+  .replace(/\/+$/, '');
 
 // Accept either "https://jayu-backend.onrender.com" or "https://jayu-backend.onrender.com/api"
 export const API_ORIGIN = rawApiUrl.replace(/\/api$/i, '');
